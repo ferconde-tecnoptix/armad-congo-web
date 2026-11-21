@@ -1,0 +1,2236 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tecnoptix SAS | Gestión Biomédica Multi-Cliente (Res. 3100)</title>
+  <!-- W3.CSS Framework -->
+  <link rel="stylesheet" href="https://www.w3schools.com/w3css/4/w3.css">
+  <!-- Font Awesome 6 -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- QRious para generación local en Canvas -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+
+  <style>
+    :root {
+      --tx-primary: #0f3d5e;
+      --tx-secondary: #0077b6;
+      --tx-accent: #00b4d8;
+      --tx-bg: #f1f5f9;
+      --tx-card: #ffffff;
+      --tx-text: #1e293b;
+      --tx-muted: #64748b;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--tx-bg);
+      color: var(--tx-text);
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+    }
+
+    /* Encabezado Corporativo */
+    .tx-navbar {
+      background: linear-gradient(135deg, var(--tx-primary) 0%, var(--tx-secondary) 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(15, 61, 94, 0.2);
+      position: sticky;
+      top: 0;
+      z-index: 900;
+    }
+
+    /* Tarjetas Clínicas */
+    .tx-card {
+      background: var(--tx-card);
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+      border: 1px solid #e2e8f0;
+    }
+
+    .tx-client-card {
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+      cursor: pointer;
+    }
+
+    .tx-client-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 22px rgba(15, 61, 94, 0.12);
+      border-color: var(--tx-secondary);
+    }
+
+    /* Semáforos de Estado */
+    .tx-pill {
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .tx-pill-ok {
+      background-color: #dcfce7;
+      color: #166534;
+      border: 1px solid #86efac;
+    }
+
+    .tx-pill-warn {
+      background-color: #fef9c3;
+      color: #854d0e;
+      border: 1px solid #fde047;
+    }
+
+    .tx-pill-danger {
+      background-color: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #fca5a5;
+    }
+
+    .tx-pill-info {
+      background-color: #e0f2fe;
+      color: #075985;
+      border: 1px solid #7dd3fc;
+    }
+
+    /* Pestañas del Consultorio */
+    .tx-tabs-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: #f8fafc;
+      border-bottom: 1px solid #e2e8f0;
+      padding: 8px 12px 0 12px;
+      border-radius: 12px 12px 0 0;
+    }
+
+    .tx-tab-btn {
+      border-bottom: 3px solid transparent;
+      color: var(--tx-muted);
+      font-weight: 600;
+      font-size: 0.88rem;
+      border-radius: 8px 8px 0 0;
+      transition: all 0.2s ease;
+    }
+
+    .tx-tab-btn:hover {
+      background: #e2e8f0;
+      color: var(--tx-primary);
+    }
+
+    .tx-tab-active {
+      color: var(--tx-secondary) !important;
+      border-bottom: 3px solid var(--tx-secondary) !important;
+      background: #ffffff !important;
+    }
+
+    /* Login Card */
+    .tx-login-wrapper {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at top right, #0077b6 0%, #0f3d5e 55%, #09253a 100%);
+      padding: 20px;
+    }
+
+    .tx-login-card {
+      width: 100%;
+      max-width: 460px;
+      background: #ffffff;
+      border-radius: 14px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
+      overflow: hidden;
+    }
+
+    /* Loader Overlay */
+    .tx-loader-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(2px);
+      z-index: 9998;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      color: #ffffff;
+    }
+
+    .tx-spinner {
+      width: 44px;
+      height: 44px;
+      border: 4px solid rgba(255, 255, 255, 0.25);
+      border-top-color: #38bdf8;
+      border-radius: 50%;
+      animation: spin 0.85s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Toast */
+    .tx-toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 9999;
+      background: #0f172a;
+      color: #ffffff;
+      padding: 13px 20px;
+      border-radius: 10px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.3);
+      display: none;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.88rem;
+      max-width: 90vw;
+    }
+
+    .tx-spec-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--tx-muted);
+      font-weight: 700;
+      display: block;
+    }
+
+    .tx-spec-val {
+      font-size: 0.94rem;
+      font-weight: 600;
+      color: var(--tx-text);
+    }
+
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; }
+      .tx-card { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- OVERLAY DE CARGA -->
+  <div id="globalLoader" class="tx-loader-overlay">
+    <div class="tx-spinner"></div>
+    <div id="loaderText" style="margin-top: 12px; font-weight: 600; font-size: 0.95rem;">Sincronizando con Tecnoptix_biomedica_DB...</div>
+  </div>
+
+  <!-- TOAST DE NOTIFICACIONES -->
+  <div id="toastBox" class="tx-toast">
+    <i id="toastIcon" class="fa-solid fa-circle-check" style="color: #4ade80; font-size: 1.1rem;"></i>
+    <span id="toastMsg">Mensaje</span>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- VISTA 1: PANTALLA DE INICIO DE SESIÓN (LOGIN POR ROLES)                 -->
+  <!-- ======================================================================= -->
+  <section id="viewLogin" class="tx-login-wrapper" style="display: none;">
+    <div class="tx-login-card w3-animate-opacity">
+      <div style="background: linear-gradient(135deg, #0f3d5e, #0077b6); color: #fff; padding: 26px 24px; text-align: center;">
+        <div style="width: 56px; height: 56px; border-radius: 14px; background: rgba(255,255,255,0.16); margin: 0 auto 12px auto; display: flex; align-items: center; justify-content: center; font-size: 1.7rem;">
+          <i class="fa-solid fa-eye"></i>
+        </div>
+        <h1 style="margin: 0; font-size: 1.35rem; font-weight: 700; letter-spacing: 0.02em;">TECNOPTIX SAS</h1>
+        <p style="margin: 4px 0 0 0; font-size: 0.82rem; opacity: 0.9;">Dirección Técnica Biomédica &amp; Tecnovigilancia &bull; Res. 3100</p>
+      </div>
+
+      <div class="w3-padding-24" style="padding-left: 26px; padding-right: 26px;">
+        <!-- Banner de Estado de Conexión API -->
+        <div id="apiStatusBanner" style="border-radius: 8px; padding: 10px 12px; font-size: 0.78rem; margin-bottom: 18px; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+          <!-- Dinámico: Conectado a Apps Script vs Modo Demo Local -->
+        </div>
+
+        <form onsubmit="handleLogin(event)">
+          <div class="w3-margin-bottom">
+            <label style="font-size: 0.82rem; font-weight: 600; color: #334155; display: block; margin-bottom: 4px;">
+              <i class="fa-solid fa-envelope"></i> Correo Electrónico Corporativo / Médico
+            </label>
+            <input id="loginEmail" type="email" class="w3-input w3-border w3-round" value="fernando.conde@tecnoptix.com" placeholder="usuario@dominio.com" required style="padding: 10px 12px; font-size: 0.92rem;">
+          </div>
+
+          <div class="w3-margin-bottom">
+            <label style="font-size: 0.82rem; font-weight: 600; color: #334155; display: block; margin-bottom: 4px;">
+              <i class="fa-solid fa-key"></i> PIN de Acceso
+            </label>
+            <input id="loginPin" type="password" class="w3-input w3-border w3-round" value="2026" placeholder="••••" required style="padding: 10px 12px; font-size: 0.92rem;">
+          </div>
+
+          <button type="submit" class="w3-button w3-block w3-round" style="background: #0f3d5e; color: #fff; font-weight: 700; padding: 11px; font-size: 0.95rem; margin-top: 8px;">
+            <i class="fa-solid fa-right-to-bracket"></i> Ingresar a la Plataforma
+          </button>
+        </form>
+
+        <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid #e2e8f0; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;">
+          <button type="button" onclick="openApiConfigModal()" class="w3-button w3-tiny w3-light-grey w3-border w3-round" style="font-weight: 600;">
+            <i class="fa-solid fa-plug"></i> Configurar URL de API (/exec)
+          </button>
+          <button type="button" onclick="previewPublicQrDemo()" class="w3-button w3-tiny w3-pale-blue w3-text-blue w3-round" style="font-weight: 600;">
+            <i class="fa-solid fa-qrcode"></i> Simular Escaneo QR Auditoría
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================= -->
+  <!-- BARRA SUPERIOR COMPARTIDA (DASHBOARD, CONSULTORIO Y VISTA QR)           -->
+  <!-- ======================================================================= -->
+  <header id="mainNavbar" class="tx-navbar no-print" style="display: none;">
+    <div class="w3-content" style="max-width: 1280px; padding: 12px 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;">
+      <div style="display: flex; align-items: center; gap: 12px; cursor: pointer;" onclick="navigateHome()">
+        <div style="width: 42px; height: 42px; border-radius: 10px; background: rgba(255,255,255,0.16); display: flex; align-items: center; justify-content: center; font-size: 1.3rem;">
+          <i class="fa-solid fa-eye"></i>
+        </div>
+        <div>
+          <div style="font-weight: 700; font-size: 1.05rem; letter-spacing: 0.02em;">TECNOPTIX SAS</div>
+          <div style="font-size: 0.76rem; opacity: 0.9;">Gestión Biomédica Multi-Cliente &bull; Res. 3100</div>
+        </div>
+      </div>
+
+      <div id="navRightControls" style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px;">
+        <!-- Poblado según sesión o modo auditoría QR -->
+      </div>
+    </div>
+  </header>
+
+  <!-- ======================================================================= -->
+  <!-- VISTA 2: DASHBOARD MULTI-CLIENTE (ADMIN_TECNOPTIX / INGENIERO_CAMPO)    -->
+  <!-- ======================================================================= -->
+  <main id="viewDashboard" class="w3-content w3-padding-24" style="max-width: 1280px; padding-left: 16px; padding-right: 16px; display: none;">
+    
+    <!-- Encabezado y KPIs Globales -->
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px;">
+      <div>
+        <h1 style="margin: 0; font-size: 1.45rem; font-weight: 700; color: #0f3d5e;">Consultorios y Prestadores bajo Dirección Técnica</h1>
+        <p style="margin: 4px 0 0 0; font-size: 0.88rem; color: #64748b;">Seleccione un consultorio para gestionar su inventario biomédico, hojas de vida, documentos INVIMA y bitácora.</p>
+      </div>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <button onclick="refreshAllData()" class="w3-button w3-white w3-border w3-round w3-small" style="font-weight: 600;">
+          <i class="fa-solid fa-rotate"></i> Sincronizar
+        </button>
+        <button id="btnNewClient" onclick="openModal('modalNewClient')" class="w3-button w3-round w3-small" style="background: #0f3d5e; color: #fff; font-weight: 600; padding: 9px 16px;">
+          <i class="fa-solid fa-plus"></i> Nuevo Cliente / Consultorio
+        </button>
+      </div>
+    </div>
+
+    <!-- Tarjetas KPI Resumen -->
+    <div class="w3-row-padding" style="margin: 0 -10px 20px -10px;">
+      <div class="w3-col l3 m6 s6 w3-margin-bottom" style="padding: 0 10px;">
+        <div class="tx-card w3-padding">
+          <span class="tx-spec-label">Consultorios Activos</span>
+          <div id="kpiClients" style="font-size: 1.7rem; font-weight: 700; color: #0f3d5e; margin-top: 4px;">0</div>
+        </div>
+      </div>
+      <div class="w3-col l3 m6 s6 w3-margin-bottom" style="padding: 0 10px;">
+        <div class="tx-card w3-padding">
+          <span class="tx-spec-label">Equipos Inventariados</span>
+          <div id="kpiEquipments" style="font-size: 1.7rem; font-weight: 700; color: #0077b6; margin-top: 4px;">0</div>
+        </div>
+      </div>
+      <div class="w3-col l3 m6 s6 w3-margin-bottom" style="padding: 0 10px;">
+        <div class="tx-card w3-padding">
+          <span class="tx-spec-label">Mtto. Vigente</span>
+          <div id="kpiVigentes" style="font-size: 1.7rem; font-weight: 700; color: #16a34a; margin-top: 4px;">0</div>
+        </div>
+      </div>
+      <div class="w3-col l3 m6 s6 w3-margin-bottom" style="padding: 0 10px;">
+        <div class="tx-card w3-padding">
+          <span class="tx-spec-label">Alertas (&le;30 días / Vencidos)</span>
+          <div id="kpiAlerts" style="font-size: 1.7rem; font-weight: 700; color: #d97706; margin-top: 4px;">0</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Grilla de Consultorios -->
+    <div id="clientsGrid" class="w3-row-padding" style="margin: 0 -10px;">
+      <!-- Renderizado dinámicamente -->
+    </div>
+  </main>
+
+  <!-- ======================================================================= -->
+  <!-- VISTA 3: ESPACIO DE TRABAJO DEL CONSULTORIO (4 PESTAÑAS)                -->
+  <!-- ======================================================================= -->
+  <main id="viewClinicWorkspace" class="w3-content w3-padding-24" style="max-width: 1280px; padding-left: 16px; padding-right: 16px; display: none;">
+    
+    <!-- Breadcrumb y Cabecera del Consultorio -->
+    <div class="tx-card w3-padding-large w3-margin-bottom">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 14px;">
+        <div>
+          <button id="btnBackToClients" onclick="showDashboard()" class="no-print w3-button w3-tiny w3-light-grey w3-border w3-round w3-margin-bottom" style="font-weight: 600;">
+            <i class="fa-solid fa-arrow-left"></i> Volver a Todos los Clientes
+          </button>
+          <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <span id="wsClientCode" class="w3-tag w3-round" style="background: #0f3d5e; font-weight: 700; font-size: 0.78rem;">CLI-001</span>
+            <span id="wsRepsBadge" class="w3-tag w3-round w3-pale-blue w3-text-blue" style="font-weight: 600; font-size: 0.78rem;">REPS: 6300101234-01</span>
+          </div>
+          <h1 id="wsClinicName" style="margin: 6px 0 2px 0; font-size: 1.45rem; font-weight: 700; color: #0f3d5e;">Consultorio Oftalmológico Dr. Alejandro Restrepo</h1>
+          <p id="wsClinicMeta" style="margin: 0; font-size: 0.86rem; color: #64748b;">Armenia, Quindío &bull; Carrera 14 # 18-45 Cons. 402</p>
+        </div>
+
+        <div class="no-print" style="display: flex; flex-wrap: wrap; gap: 8px;">
+          <a id="wsDriveFolderLink" href="#" target="_blank" class="w3-button w3-white w3-border w3-round w3-small" style="font-weight: 600;">
+            <i class="fa-brands fa-google-drive" style="color: #0f9d58;"></i> Carpeta Drive Cliente
+          </a>
+          <button onclick="refreshAllData()" class="w3-button w3-light-grey w3-border w3-round w3-small" style="font-weight: 600;">
+            <i class="fa-solid fa-rotate"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Contenedor con 4 Pestañas -->
+    <div class="tx-card">
+      <div class="tx-tabs-bar no-print">
+        <button id="tabBtnEquipos" class="w3-button tx-tab-btn tx-tab-active" onclick="switchClinicTab('panelEquipos', 'tabBtnEquipos')">
+          <i class="fa-solid fa-microscope"></i> 1. Inventario de Equipos
+        </button>
+        <button id="tabBtnActividades" class="w3-button tx-tab-btn" onclick="switchClinicTab('panelActividades', 'tabBtnActividades')">
+          <i class="fa-solid fa-clipboard-list"></i> 2. Bitácora de Actividades y Tecnovigilancia
+        </button>
+        <button id="tabBtnUsuarios" class="w3-button tx-tab-btn" onclick="switchClinicTab('panelUsuarios', 'tabBtnUsuarios')">
+          <i class="fa-solid fa-users-gear"></i> 3. Usuarios y Roles
+        </button>
+        <button id="tabBtnNormativo" class="w3-button tx-tab-btn" onclick="switchClinicTab('panelNormativo', 'tabBtnNormativo')">
+          <i class="fa-solid fa-building-shield"></i> 4. Datos del Consultorio &amp; Soporte Normativo
+        </button>
+      </div>
+
+      <!-- PESTAÑA A: INVENTARIO DE EQUIPOS -->
+      <div id="panelEquipos" class="clinic-tab-panel w3-padding-large">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px;">
+          <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; flex: 1; min-width: 240px;">
+            <input id="filterEquipmentInput" type="text" oninput="renderClinicEquipments()" class="w3-input w3-border w3-round" placeholder="Buscar equipo, marca, modelo o serie..." style="max-width: 320px; padding: 7px 12px; font-size: 0.86rem;">
+            <select id="filterEquipmentStatus" onchange="renderClinicEquipments()" class="w3-select w3-border w3-round" style="max-width: 200px; padding: 7px 10px; font-size: 0.86rem;">
+              <option value="ALL">Todos los estados</option>
+              <option value="VIGENTE">Mantenimiento Vigente</option>
+              <option value="PROXIMO">Próximo a Vencer (&le;30d)</option>
+              <option value="VENCIDO">Vencido / Crítico</option>
+            </select>
+          </div>
+          <button id="btnAddEquipment" onclick="openAddEquipmentModal()" class="w3-button w3-round w3-small" style="background: #0077b6; color: #fff; font-weight: 600; padding: 9px 16px;">
+            <i class="fa-solid fa-plus"></i> Agregar Equipo
+          </button>
+        </div>
+
+        <div class="w3-responsive">
+          <table class="w3-table w3-bordered w3-hoverable" style="font-size: 0.86rem;">
+            <thead>
+              <tr style="background: #f1f5f9; color: #0f3d5e;">
+                <th>ID</th>
+                <th>Equipo / Marca / Modelo</th>
+                <th>Serie &amp; Ubicación</th>
+                <th>INVIMA / Riesgo</th>
+                <th>Último / Próx. Mtto</th>
+                <th>Semáforo</th>
+                <th class="w3-center">Acciones de Gestión</th>
+              </tr>
+            </thead>
+            <tbody id="clinicEquipmentsTbody">
+              <!-- Filas dinámicas -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- PESTAÑA B: BITÁCORA DE ACTIVIDADES Y TECNOVIGILANCIA -->
+      <div id="panelActividades" class="clinic-tab-panel w3-padding-large" style="display: none;">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px;">
+          <div>
+            <h2 style="margin: 0; font-size: 1.1rem; font-weight: 700; color: #0f3d5e;">Bitácora Unificada de Mantenimiento y Gestión del Consultorio</h2>
+            <p style="margin: 2px 0 0 0; font-size: 0.84rem; color: #64748b;">Registra intervenciones por equipo (Preventivo, Correctivo, Calibración) y actividades generales (Capacitación, Tecnovigilancia INVIMA, Auditoría Interna).</p>
+          </div>
+          <button id="btnAddActivity" onclick="openAddActivityModal()" class="w3-button w3-round w3-small" style="background: #0f3d5e; color: #fff; font-weight: 600; padding: 9px 16px;">
+            <i class="fa-solid fa-plus"></i> Registrar Actividad
+          </button>
+        </div>
+
+        <div class="w3-responsive">
+          <table class="w3-table w3-bordered w3-hoverable" style="font-size: 0.86rem;">
+            <thead>
+              <tr style="background: #f1f5f9; color: #0f3d5e;">
+                <th>ID / Fecha</th>
+                <th>Ámbito / Equipo</th>
+                <th>Tipo Actividad</th>
+                <th>Descripción y Repuestos</th>
+                <th>Responsable</th>
+                <th>Estado</th>
+                <th class="w3-center">Soporte PDF</th>
+              </tr>
+            </thead>
+            <tbody id="clinicActivitiesTbody">
+              <!-- Filas dinámicas -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- PESTAÑA C: USUARIOS Y ROLES -->
+      <div id="panelUsuarios" class="clinic-tab-panel w3-padding-large" style="display: none;">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px;">
+          <div>
+            <h2 style="margin: 0; font-size: 1.1rem; font-weight: 700; color: #0f3d5e;">Control de Acceso y Roles Asignados al Consultorio</h2>
+            <p style="margin: 2px 0 0 0; font-size: 0.84rem; color: #64748b;">Asigna cuentas de acceso para el médico titular, auxiliares del consultorio o ingenieros biomédicos de campo.</p>
+          </div>
+          <button id="btnAddUser" onclick="openAddUserModal()" class="w3-button w3-round w3-small" style="background: #0077b6; color: #fff; font-weight: 600; padding: 9px 16px;">
+            <i class="fa-solid fa-user-plus"></i> Asignar Usuario
+          </button>
+        </div>
+
+        <div class="w3-responsive">
+          <table class="w3-table w3-bordered" style="font-size: 0.86rem;">
+            <thead>
+              <tr style="background: #f1f5f9; color: #0f3d5e;">
+                <th>ID</th>
+                <th>Nombre Completo</th>
+                <th>Correo de Acceso</th>
+                <th>Rol Asignado</th>
+                <th>Consultorio(s)</th>
+                <th>Registro / COPNIA</th>
+                <th>Estado</th>
+              </tr>
+            </thead>
+            <tbody id="clinicUsersTbody">
+              <!-- Filas dinámicas -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- PESTAÑA D: DATOS DEL CONSULTORIO & SOPORTE NORMATIVO -->
+      <div id="panelNormativo" class="clinic-tab-panel w3-padding-large" style="display: none;">
+        <div class="w3-row-padding" style="margin: 0 -12px;">
+          <div class="w3-col l6 m12 s12 w3-margin-bottom" style="padding: 0 12px;">
+            <div style="border: 1px solid #e2e8f0; border-radius: 10px; padding: 18px; background: #f8fafc; height: 100%;">
+              <h3 style="margin-top: 0; font-size: 1.05rem; font-weight: 700; color: #0f3d5e; border-bottom: 1px solid #cbd5e1; padding-bottom: 8px;">
+                <i class="fa-solid fa-hospital-user"></i> Ficha de Habilitación del Prestador (REPS)
+              </h3>
+              <div id="normativoClientDetails" style="font-size: 0.88rem; line-height: 1.75;">
+                <!-- Detalles dinámicos del consultorio -->
+              </div>
+            </div>
+          </div>
+
+          <div class="w3-col l6 m12 s12 w3-margin-bottom" style="padding: 0 12px;">
+            <div style="border: 1px solid #e2e8f0; border-radius: 10px; padding: 18px; background: #f8fafc; height: 100%;">
+              <h3 style="margin-top: 0; font-size: 1.05rem; font-weight: 700; color: #0f3d5e; border-bottom: 1px solid #cbd5e1; padding-bottom: 8px;">
+                <i class="fa-solid fa-user-shield"></i> Dirección Técnica Biomédica (Resolución 3100 de 2019)
+              </h3>
+              <div style="font-size: 0.88rem; line-height: 1.7;">
+                <div><strong>Firma Responsable:</strong> TECNOPTIX SAS</div>
+                <div><strong>Ingeniero Biomédico Director:</strong> Ing. Fernando Conde</div>
+                <div><strong>Registro Profesional:</strong> Matrícula COPNIA Vigente</div>
+                <div><strong>Alcance del Programa:</strong> Inventario técnico, hojas de vida digitales, cronograma de mantenimiento preventivo, metrología biomédica y gestión ante Red Nacional de Tecnovigilancia (INVIMA).</div>
+                <div style="margin-top: 12px; padding: 10px; background: #dcfce7; border: 1px solid #86efac; border-radius: 8px; color: #166534; font-size: 0.82rem;">
+                  <i class="fa-solid fa-circle-check"></i> <strong>Estado de Cumplimiento Documental:</strong> Activo y auditable mediante códigos QR adheridos a cada dispositivo médico.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- ======================================================================= -->
+  <!-- VISTA 4: VISTA PÚBLICA DE AUDITORÍA POR CÓDIGO QR (?eq=EQ-0001)         -->
+  <!-- ======================================================================= -->
+  <main id="viewPublicAudit" class="w3-content w3-padding-24" style="max-width: 1120px; padding-left: 16px; padding-right: 16px; display: none;">
+    <div style="background: #dcfce7; border: 1px solid #86efac; color: #166534; padding: 12px 16px; border-radius: 10px; margin-bottom: 18px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;">
+      <div style="font-size: 0.86rem;">
+        <i class="fa-solid fa-shield-halved"></i> <strong>MODO AUDITORÍA PÚBLICA (RESOLUCIÓN 3100 DE 2019):</strong> Consulta oficial de Hoja de Vida Biomédica verificada por Tecnoptix SAS.
+      </div>
+      <div class="no-print" style="display: flex; gap: 8px;">
+        <button onclick="window.print()" class="w3-button w3-white w3-border w3-round w3-tiny" style="font-weight: 700;">
+          <i class="fa-solid fa-print"></i> Imprimir Expediente
+        </button>
+        <button onclick="exitPublicAuditToLogin()" class="w3-button w3-round w3-tiny" style="background: #0f3d5e; color: #fff; font-weight: 600;">
+          <i class="fa-solid fa-lock"></i> Acceso Administrativo
+        </button>
+      </div>
+    </div>
+
+    <div id="publicAuditContainer">
+      <!-- Renderizado dinámicamente -->
+    </div>
+  </main>
+
+  <!-- ======================================================================= -->
+  <!-- MODALES OPERATIVOS                                                      -->
+  <!-- ======================================================================= -->
+
+  <!-- MODAL A: CONFIGURACIÓN URL DE API APPS SCRIPT -->
+  <div id="modalApiConfig" class="w3-modal" style="z-index: 1100;">
+    <div class="w3-modal-content w3-card-4 w3-animate-top w3-round-large" style="max-width: 560px;">
+      <header class="w3-container" style="background: #0f3d5e; color: #fff; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center;">
+        <h3 style="margin: 0; font-size: 1.05rem; font-weight: 700;"><i class="fa-solid fa-plug"></i> Conexión con Tecnoptix_biomedica_DB</h3>
+        <button onclick="closeModal('modalApiConfig')" class="w3-button w3-transparent w3-large" style="color: #fff;">&times;</button>
+      </header>
+      <div class="w3-container w3-padding-24">
+        <p style="font-size: 0.85rem; color: #475569; margin-top: 0;">
+          Pega aquí la URL de implementación de Google Apps Script (<code>https://script.google.com/macros/s/.../exec</code>). Si lo dejas vacío, la aplicación funcionará en <strong>Modo Demostración Local</strong> con datos precargados.
+        </p>
+        <label style="font-size: 0.82rem; font-weight: 600;">URL Web App (/exec):</label>
+        <input id="inputApiUrl" type="url" class="w3-input w3-border w3-round w3-margin-bottom" placeholder="https://script.google.com/macros/s/AKfycb.../exec" style="font-size: 0.86rem;">
+        <div style="display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap;">
+          <button type="button" onclick="clearApiUrl()" class="w3-button w3-light-grey w3-border w3-round w3-small">Usar Modo Demo Local</button>
+          <button type="button" onclick="saveApiUrl()" class="w3-button w3-round w3-small" style="background: #0077b6; color: #fff; font-weight: 600;">
+            <i class="fa-solid fa-check"></i> Guardar Endpoint
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL B: NUEVO CLIENTE / CONSULTORIO -->
+  <div id="modalNewClient" class="w3-modal" style="z-index: 1050;">
+    <div class="w3-modal-content w3-card-4 w3-animate-top w3-round-large" style="max-width: 620px;">
+      <header class="w3-container" style="background: #0f3d5e; color: #fff; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center;">
+        <h3 style="margin: 0; font-size: 1.05rem; font-weight: 700;"><i class="fa-solid fa-hospital"></i> Registrar Nuevo Cliente / Consultorio</h3>
+        <button onclick="closeModal('modalNewClient')" class="w3-button w3-transparent w3-large" style="color: #fff;">&times;</button>
+      </header>
+      <form onsubmit="submitCreateClient(event)" class="w3-container w3-padding-16">
+        <div class="w3-row-padding" style="margin: 0 -8px;">
+          <div class="w3-col m6 s12 w3-margin-bottom" style="padding: 0 8px;">
+            <label style="font-size: 0.8rem; font-weight: 600;">Nombre del Consultorio / IPS *</label>
+            <input id="ncNombre" type="text" class="w3-input w3-border w3-round" placeholder="Ej. Clínica Oftalmológica del Café" required>
+          </div>
+          <div class="w3-col m6 s12 w3-margin-bottom" style="padding: 0 8px;">
+            <label style="font-size: 0.8rem; font-weight: 600;">Médico Titular / Representante *</label>
+            <input id="ncMedico" type="text" class="w3-input w3-border w3-round" placeholder="Ej. Dra. Carolina Gómez" required>
+          </div>
+          <div class="w3-col m6 s12 w3-margin-bottom" style="padding: 0 8px;">
+            <label style="font-size: 0.8rem; font-weight: 600;">NIT o Cédula *</label>
+            <input id="ncNit" type="text" class="w3-input w3-border w3-round" placeholder="Ej. 900.123.456-7" required>
+          </div>
+          <div class="w3-col m6 s12 w3-margin-bottom" style="padding: 0 8px;">
+            <label style="font-size: 0.8rem; font-weight: 600;">Código Habilitación REPS *</label>
+            <input id="ncReps" type="text" class="w3-input w3-border w3-round" placeholder="Ej. 6300109876-01" required>
+          </div>
+          <div class="w3-col m6 s12 w3-margin-bottom" style="padding: 0 8px;">
+            <label style="font-size: 0.8rem; font-weight: 600;">Ciudad / Municipio *</label>
+            <input id="ncCiudad" type="text" class="w3-input w3-border w3-round" placeholder="Ej. Armenia, Quindío" required>
+          </div>
+          <div class="w3-col m6 s12 w3-margin-bottom" style="padding: 0 8px;">
+            <label style="font-size: 0.8rem; font-weight: 600;">Dirección del Consultorio *</label>
+            <input id="ncDireccion" type="text" class="w3-input w3-border w3-round" placeholder="Ej. Calle 20 # 15-30 Cons. 301" required>
+          </div>
+          <div class="w3-col m6 s12 w3-margin-bottom" style="padding: 0 8px;">
+            <label style="font-size: 0.8rem; font-weight: 600;">Teléfono de Contacto</label>
+            <input id="ncTelefono" type="text" class="w3-input w3-border w3-round" placeholder="Ej. 3150000000">
+          </div>
+          <div class="w3-col m6 s12 w3-margin-bottom" style="padding: 0 8px;">
+            <label style="font-size: 0.8rem; font-weight: 600;">Correo Electrónico</label>
+            <input id="ncEmail" type="email" class="w3-input w3-border w3-round" placeholder="consultorio@ejemplo.com">
+          </div>
+        </div>
+        <div style="background: #f0f9ff; border: 1px solid #bae6fd; padding: 8px 12px; border-radius: 6px; font-size: 0.78rem; color: #0369a1; margin-bottom: 12px;">
+          <i class="fa-brands fa-google-drive"></i> Al guardar, se creará automáticamente la estructura de carpetas en Google Drive para este cliente.
+        </div>
+        <div class="w3-right-align">
+          <button type="button" onclick="closeModal('modalNewClient')" class="w3-button w3-light-grey w3-round w3-small">Cancelar</button>
+          <button type="submit" class="w3-button w3-round w3-small" style="background: #0f3d5e; color: #fff; font-weight: 600;">
+            <i class="fa-solid fa-floppy-disk"></i> Crear Cliente y Carpeta Drive
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL C: AGREGAR EQUIPO BIOMÉDICO -->
+  <div id="modalNewEquipment" class="w3-modal" style="z-index: 1050;">
+    <div class="w3-modal-content w3-card-4 w3-animate-top w3-round-large" style="max-width: 640px;">
+      <header class="w3-container" style="background: #0077b6; color: #fff; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center;">
+        <h3 style="margin: 0; font-size: 1.05rem; font-weight: 700;"><i class="fa-solid fa-microscope"></i> Agregar Equipo Biomédico al Inventario</h3>
+        <button onclick="closeModal('modalNewEquipment')" class="w3-button w3-transparent w3-large" style="color: #fff;">&times;</button>
+      </header>
+      <form onsubmit="submitCreateEquipment(event)" class="w3-container w3-padding-16">
+        <div class="w3-row-padding" style="margin: 0 -8px;">
+          <div class="w3-col m6 s12 w3-margin-bottom" style="padding: 0 8px;">
+            <label style="font-size: 0.8rem; font-weight: 600;">Nombre del Equipo *</label>
+            <input id="eqFormNombre" type="text" class="w3-input w3-border w3-round" placeholder="Ej. Lámpara de Hendidura" required>
+          </div>
+          <div class="w3-col m6 s12 w3-margin-bottom" style="padding: 0 8px;">
+            <label style="font-size: 0.8rem; font-weight: 600;">Marca / Fabricante *</label>
+            <input id="eqFormMarca" type="text" class="w3-input w3-border w3-round" placeholder="Ej. Takagi / Topcon / Zeiss" required>
+          </div>
+          <div class="w3-col m6 s12 w3-margin-bottom" style="padding: 0 8px;">
+            <label style="font-size: 0.8rem; font-weight: 600;">Modelo *</label>
+            <input id="eqFormModelo" type="text" class="w3-input w3-border w3-round" placeholder="Ej. 700GL LED" required>
+          </div>
+          <div class="w3-col m6 s12 w3-margin-bottom" style="padding: 0 8px;">
+            <label style="font-size: 0.8rem; font-weight: 600;">Número de Serie *</label>
+            <input id="eqFormSerie" type="text" class="w3-input w3-border w3-round" placeholder="Ej. SN-89412" required>
+          </div>
+          <div class="w3-col m6 s12 w3-margin-bottom" style="padding: 0 8px;">
+            <label style="font-size: 0.8rem; font-weight: 600;">Ubicación en Consultorio *</label>
+            <input id="eqFormUbicacion" type="text" class="w3-input w3-border w3-round" value="Consultorio 1" required>
+          </div>
+          <div class="w3-col m6 s12 w3-margin-bottom" style="padding: 0 8px;">
+            <label style="font-size: 0.8rem; font-weight: 600;">Clasificación Riesgo INVIMA *</label>
+            <select id="eqFormRiesgo" class="w3-select w3-border w3-round">
+              <option value="I">Clase I (Bajo Riesgo)</option>
+              <option value="IIa" selected>Clase IIa (Riesgo Moderado)</option>
+              <option value="IIb">Clase IIb (Riesgo Alto)</option>
+              <option value="III">Clase III (Muy Alto Riesgo)</option>
+            </select>
+          </div>
+          <div class="w3-col m6 s12 w3-margin-bottom" style="padding: 0 8px;">
+            <label style="font-size: 0.8rem; font-weight: 600;">Registro Sanitario INVIMA *</label>
+            <input id="eqFormInvima" type="text" class="w3-input w3-border w3-round" placeholder="Ej. 2019DM-0019842" required>
+          </div>
+          <div class="w3-col m6 s12 w3-margin-bottom" style="padding: 0 8px;">
+            <label style="font-size: 0.8rem; font-weight: 600;">Frecuencia Mantenimiento</label>
+            <select id="eqFormFrecuencia" class="w3-select w3-border w3-round">
+              <option value="6" selected>Cada 6 meses (Semestral)</option>
+              <option value="12">Cada 12 meses (Anual)</option>
+              <option value="4">Cada 4 meses (Cuatrimestral)</option>
+            </select>
+          </div>
+          <div class="w3-col m6 s12 w3-margin-bottom" style="padding: 0 8px;">
+            <label style="font-size: 0.8rem; font-weight: 600;">Fecha Último Mantenimiento *</label>
+            <input id="eqFormUltimo" type="date" class="w3-input w3-border w3-round" required>
+          </div>
+          <div class="w3-col m6 s12 w3-margin-bottom" style="padding: 0 8px;">
+            <label style="font-size: 0.8rem; font-weight: 600;">Fecha Próximo Mantenimiento *</label>
+            <input id="eqFormProximo" type="date" class="w3-input w3-border w3-round" required>
+          </div>
+        </div>
+        <div class="w3-right-align w3-padding-top">
+          <button type="button" onclick="closeModal('modalNewEquipment')" class="w3-button w3-light-grey w3-round w3-small">Cancelar</button>
+          <button type="submit" class="w3-button w3-round w3-small" style="background: #0077b6; color: #fff; font-weight: 600;">
+            <i class="fa-solid fa-floppy-disk"></i> Guardar Equipo
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL D: GESTOR DOCUMENTAL PDF (SUBIDA BASE64 A DRIVE) -->
+  <div id="modalDocManager" class="w3-modal" style="z-index: 1060;">
+    <div class="w3-modal-content w3-card-4 w3-animate-top w3-round-large" style="max-width: 660px;">
+      <header class="w3-container" style="background: #0f3d5e; color: #fff; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center;">
+        <div>
+          <span id="dmSubtitle" style="font-size: 0.72rem; text-transform: uppercase; opacity: 0.85;">REPOSITORIO GOOGLE DRIVE</span>
+          <h3 id="dmTitle" style="margin: 2px 0 0 0; font-size: 1.05rem; font-weight: 700;">Documentos Regulatorios del Equipo</h3>
+        </div>
+        <button onclick="closeModal('modalDocManager')" class="w3-button w3-transparent w3-large" style="color: #fff;">&times;</button>
+      </header>
+      <div class="w3-container w3-padding-16">
+        <p style="font-size: 0.84rem; color: #475569; margin-top: 0;">
+          Sube los archivos PDF obligatorios según la <strong>Resolución 3100 de 2019</strong>. Se almacenarán automáticamente en la carpeta del cliente en Google Drive y quedarán visibles al escanear el QR.
+        </p>
+        <div id="dmSlotsContainer">
+          <!-- 4 slots de documentos renderizados dinámicamente -->
+        </div>
+      </div>
+      <footer class="w3-container w3-padding-12 w3-light-grey w3-right-align" style="border-radius: 0 0 10px 10px;">
+        <button onclick="closeModal('modalDocManager')" class="w3-button w3-white w3-border w3-round w3-small" style="font-weight: 600;">Cerrar</button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- MODAL E: HOJA DE VIDA Y ETIQUETA QR IMPRIMIBLE -->
+  <div id="modalQrSheet" class="w3-modal" style="z-index: 1060;">
+    <div class="w3-modal-content w3-card-4 w3-animate-zoom w3-round-large" style="max-width: 720px;">
+      <header class="w3-container" style="background: #0f3d5e; color: #fff; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center;">
+        <h3 id="qrModalHeaderTitle" style="margin: 0; font-size: 1.05rem; font-weight: 700;"><i class="fa-solid fa-qrcode"></i> Hoja de Vida y Etiqueta QR</h3>
+        <button onclick="closeModal('modalQrSheet')" class="w3-button w3-transparent w3-large" style="color: #fff;">&times;</button>
+      </header>
+      <div class="w3-container w3-padding-24">
+        <div class="w3-row-padding" style="margin: 0 -12px;">
+          <!-- Ficha Resumida -->
+          <div class="w3-col m7 s12 w3-margin-bottom" style="padding: 0 12px;">
+            <div id="qrSheetDetails" style="font-size: 0.88rem; line-height: 1.65;"></div>
+          </div>
+          <!-- Sticker QR -->
+          <div class="w3-col m5 s12 w3-center" style="padding: 0 12px;">
+            <div style="border: 2px dashed #0f3d5e; border-radius: 10px; padding: 12px; background: #fff;">
+              <div style="background: #0f3d5e; color: #fff; font-size: 0.72rem; font-weight: 700; padding: 4px; border-radius: 4px; margin-bottom: 8px;">
+                TECNOPTIX SAS &bull; RES. 3100
+              </div>
+              <canvas id="modalQrCanvas"></canvas>
+              <div id="qrStickerCaption" style="font-size: 0.74rem; font-weight: 700; margin-top: 6px; color: #0f172a;">EQ-0001</div>
+              <div style="font-size: 0.68rem; color: #64748b;">Escanear para ver Hoja de Vida y PDFs</div>
+            </div>
+            <div style="margin-top: 10px; display: flex; flex-direction: column; gap: 6px;">
+              <button onclick="printAdhesiveLabel()" class="w3-button w3-round w3-small" style="background: #0f3d5e; color: #fff; font-weight: 600;">
+                <i class="fa-solid fa-print"></i> Imprimir Etiqueta Adhesiva
+              </button>
+              <button onclick="openPublicAuditForCurrentModalEq()" class="w3-button w3-light-grey w3-border w3-round w3-small" style="font-weight: 600;">
+                <i class="fa-solid fa-up-right-from-square"></i> Abrir Vista Pública Auditoría
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL F: REGISTRAR ACTIVIDAD (EQUIPO O CONSULTORIO + PDF OPCIONAL) -->
+  <div id="modalNewActivity" class="w3-modal" style="z-index: 1050;">
+    <div class="w3-modal-content w3-card-4 w3-animate-top w3-round-large" style="max-width: 620px;">
+      <header class="w3-container" style="background: #0f3d5e; color: #fff; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center;">
+        <h3 style="margin: 0; font-size: 1.05rem; font-weight: 700;"><i class="fa-solid fa-clipboard-check"></i> Registrar Actividad Técnica o Normativa</h3>
+        <button onclick="closeModal('modalNewActivity')" class="w3-button w3-transparent w3-large" style="color: #fff;">&times;</button>
+      </header>
+      <form onsubmit="submitCreateActivity(event)" class="w3-container w3-padding-16">
+        <div class="w3-row-padding" style="margin: 0 -8px;">
+          <div class="w3-col m6 s12 w3-margin-bottom" style="padding: 0 8px;">
+            <label style="font-size: 0.8rem; font-weight: 600;">Equipo o Ámbito del Consultorio *</label>
+            <select id="actFormEquipo" onchange="toggleNextMaintField()" class="w3-select w3-border w3-round" required>
+              <!-- Opciones dinámicas: GENERAL + equipos del consultorio -->
+            </select>
+          </div>
+          <div class="w3-col m6 s12 w3-margin-bottom" style="padding: 0 8px;">
+            <label style="font-size: 0.8rem; font-weight: 600;">Tipo de Actividad *</label>
+            <select id="actFormTipo" class="w3-select w3-border w3-round" required>
+              <option value="Mantenimiento Preventivo">Mantenimiento Preventivo</option>
+              <option value="Calibración Metrológica">Calibración Metrológica</option>
+              <option value="Mantenimiento Correctivo">Mantenimiento Correctivo</option>
+              <option value="Tecnovigilancia INVIMA">Tecnovigilancia INVIMA (Reporte / Alerta)</option>
+              <option value="Capacitación Personal">Capacitación Uso Seguro al Personal</option>
+              <option value="Auditoría Interna Res. 3100">Auditoría Interna Res. 3100</option>
+            </select>
+          </div>
+          <div class="w3-col m6 s12 w3-margin-bottom" style="padding: 0 8px;">
+            <label style="font-size: 0.8rem; font-weight: 600;">Fecha de Ejecución *</label>
+            <input id="actFormFecha" type="date" class="w3-input w3-border w3-round" required>
+          </div>
+          <div class="w3-col m6 s12 w3-margin-bottom" style="padding: 0 8px;">
+            <label style="font-size: 0.8rem; font-weight: 600;">Ingeniero / Responsable *</label>
+            <input id="actFormIng" type="text" class="w3-input w3-border w3-round" required>
+          </div>
+        </div>
+
+        <div class="w3-margin-bottom">
+          <label style="font-size: 0.8rem; font-weight: 600;">Descripción Detallada de Actividades / Hallazgos *</label>
+          <textarea id="actFormDesc" class="w3-input w3-border w3-round" rows="3" placeholder="Detalle las rutinas realizadas, pruebas funcionales, mediciones o acuerdos..." required></textarea>
+        </div>
+
+        <div class="w3-row-padding" style="margin: 0 -8px;">
+          <div class="w3-col m6 s12 w3-margin-bottom" style="padding: 0 8px;">
+            <label style="font-size: 0.8rem; font-weight: 600;">Repuestos / Insumos Utilizados</label>
+            <input id="actFormRepuestos" type="text" class="w3-input w3-border w3-round" value="N/A">
+          </div>
+          <div id="nextMaintGroup" class="w3-col m6 s12 w3-margin-bottom" style="padding: 0 8px;">
+            <label style="font-size: 0.8rem; font-weight: 600;">Actualizar Próximo Mtto. del Equipo</label>
+            <input id="actFormProximo" type="date" class="w3-input w3-border w3-round">
+          </div>
+        </div>
+
+        <div class="w3-margin-bottom" style="background: #f8fafc; border: 1px dashed #94a3b8; padding: 10px 12px; border-radius: 8px;">
+          <label style="font-size: 0.8rem; font-weight: 600; display: block; margin-bottom: 4px;">
+            <i class="fa-solid fa-file-pdf w3-text-red"></i> Adjuntar Reporte Técnico Firmado / Acta (PDF opcional)
+          </label>
+          <input id="actFormFile" type="file" accept="application/pdf,image/*" class="w3-input" style="font-size: 0.82rem; padding: 4px 0;">
+        </div>
+
+        <div class="w3-right-align">
+          <button type="button" onclick="closeModal('modalNewActivity')" class="w3-button w3-light-grey w3-round w3-small">Cancelar</button>
+          <button type="submit" class="w3-button w3-round w3-small" style="background: #0f3d5e; color: #fff; font-weight: 600;">
+            <i class="fa-solid fa-floppy-disk"></i> Guardar Registro
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL G: ASIGNAR USUARIO Y ROL -->
+  <div id="modalNewUser" class="w3-modal" style="z-index: 1050;">
+    <div class="w3-modal-content w3-card-4 w3-animate-top w3-round-large" style="max-width: 540px;">
+      <header class="w3-container" style="background: #0077b6; color: #fff; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center;">
+        <h3 style="margin: 0; font-size: 1.05rem; font-weight: 700;"><i class="fa-solid fa-user-plus"></i> Asignar Usuario y Rol al Consultorio</h3>
+        <button onclick="closeModal('modalNewUser')" class="w3-button w3-transparent w3-large" style="color: #fff;">&times;</button>
+      </header>
+      <form onsubmit="submitCreateUser(event)" class="w3-container w3-padding-16">
+        <div class="w3-margin-bottom">
+          <label style="font-size: 0.8rem; font-weight: 600;">Nombre Completo *</label>
+          <input id="usrFormNombre" type="text" class="w3-input w3-border w3-round" placeholder="Ej. Dr. Alejandro Restrepo" required>
+        </div>
+        <div class="w3-row-padding" style="margin: 0 -8px;">
+          <div class="w3-col m7 s12 w3-margin-bottom" style="padding: 0 8px;">
+            <label style="font-size: 0.8rem; font-weight: 600;">Correo Electrónico *</label>
+            <input id="usrFormEmail" type="email" class="w3-input w3-border w3-round" placeholder="doctor@consultorio.com" required>
+          </div>
+          <div class="w3-col m5 s12 w3-margin-bottom" style="padding: 0 8px;">
+            <label style="font-size: 0.8rem; font-weight: 600;">PIN de Acceso (4-6 dígitos) *</label>
+            <input id="usrFormPin" type="text" class="w3-input w3-border w3-round" value="1234" required>
+          </div>
+        </div>
+        <div class="w3-row-padding" style="margin: 0 -8px;">
+          <div class="w3-col m6 s12 w3-margin-bottom" style="padding: 0 8px;">
+            <label style="font-size: 0.8rem; font-weight: 600;">Rol de Permisos *</label>
+            <select id="usrFormRol" class="w3-select w3-border w3-round">
+              <option value="CLIENTE_DIRECTOR">CLIENTE_DIRECTOR (Médico / Auxiliar)</option>
+              <option value="INGENIERO_CAMPO">INGENIERO_CAMPO (Soporte Técnico)</option>
+              <option value="AUDITOR_LECTURA">AUDITOR_LECTURA (Solo Consulta)</option>
+              <option value="ADMIN_TECNOPTIX">ADMIN_TECNOPTIX (Control Total)</option>
+            </select>
+          </div>
+          <div class="w3-col m6 s12 w3-margin-bottom" style="padding: 0 8px;">
+            <label style="font-size: 0.8rem; font-weight: 600;">Registro Médico / COPNIA</label>
+            <input id="usrFormRegistro" type="text" class="w3-input w3-border w3-round" placeholder="Ej. RM-12345 o N/A">
+          </div>
+        </div>
+        <div class="w3-right-align w3-padding-top">
+          <button type="button" onclick="closeModal('modalNewUser')" class="w3-button w3-light-grey w3-round w3-small">Cancelar</button>
+          <button type="submit" class="w3-button w3-round w3-small" style="background: #0077b6; color: #fff; font-weight: 600;">
+            <i class="fa-solid fa-check"></i> Guardar Usuario
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- LÓGICA DE APLICACIÓN (FETCH API DESACOPLADO + ESTADO + QR)              -->
+  <!-- ======================================================================= -->
+  <script>
+    // Pega aquí tu URL desplegada de Google Apps Script (/exec) para fijarla por defecto en producción:
+    const DEFAULT_API_URL = "";
+
+    const STORAGE_KEYS = {
+      API_URL: "tecnoptix_biomed_api_url_v1",
+      SESSION: "tecnoptix_biomed_session_v1",
+      DEMO_DB: "tecnoptix_biomed_demo_db_v1"
+    };
+
+    // Estado Global de la Aplicación
+    let appState = {
+      apiUrl: localStorage.getItem(STORAGE_KEYS.API_URL) || DEFAULT_API_URL,
+      currentUser: null,
+      clientes: [],
+      equipos: [],
+      actividades: [],
+      usuarios: [],
+      selectedClientId: null,
+      selectedEquipmentForModal: null
+    };
+
+    // Base de datos inicial de demostración (si aún no se ha configurado la URL /exec)
+    const INITIAL_DEMO_DB = {
+      clientes: [
+        {
+          id_cliente: "CLI-001",
+          nombre_consultorio: "Consultorio Oftalmológico Dr. Alejandro Restrepo",
+          medico_responsable: "Dr. Alejandro Restrepo",
+          nit_cc: "79.456.123-1",
+          codigo_reps: "6300101234-01",
+          ciudad: "Armenia, Quindío",
+          direccion: "Carrera 14 # 18-45 Cons. 402",
+          telefono: "3104567890",
+          email: "arestrepo.oftalmo@ejemplo.com",
+          estado: "Activo",
+          id_carpeta_drive: "DEMO_FOLDER_CLI001",
+          fecha_registro: "2026-01-15"
+        }
+      ],
+      usuarios: [
+        {
+          id_usuario: "USR-001",
+          nombre: "Ing. Fernando Conde",
+          email: "fernando.conde@tecnoptix.com",
+          pin_acceso: "2026",
+          rol: "ADMIN_TECNOPTIX",
+          id_cliente_asignado: "ALL",
+          tarjeta_profesional: "COPNIA-ING-BIOMED",
+          estado: "Activo"
+        },
+        {
+          id_usuario: "USR-002",
+          nombre: "Dr. Alejandro Restrepo",
+          email: "arestrepo.oftalmo@ejemplo.com",
+          pin_acceso: "1234",
+          rol: "CLIENTE_DIRECTOR",
+          id_cliente_asignado: "CLI-001",
+          tarjeta_profesional: "RM-63001-889",
+          estado: "Activo"
+        }
+      ],
+      equipos: [
+        {
+          id_equipo: "EQ-0001",
+          id_cliente: "CLI-001",
+          nombre: "Lámpara de Hendidura Digital",
+          marca: "Takagi Seiko Co.",
+          modelo: "700GL LED",
+          serie: "TK-700GL-89412",
+          ubicacion: "Consultorio 1 - Unidad Óptica",
+          riesgo_invima: "IIa",
+          registro_invima: "2019DM-0019842",
+          frecuencia_meses: "6",
+          fecha_ultimo_mtto: "2026-06-15",
+          fecha_proximo_mtto: "2026-12-15",
+          estado_operativo: "Operativo",
+          url_invima_pdf: "https://www.invima.gov.co",
+          url_manual_pdf: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+          url_protocolo_pdf: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+          url_calibracion_pdf: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf"
+        },
+        {
+          id_equipo: "EQ-0002",
+          id_cliente: "CLI-001",
+          nombre: "Autorrefractómetro / Queratómetro",
+          marca: "Topcon",
+          modelo: "KR-800",
+          serie: "TP-KR800-55109",
+          ubicacion: "Consultorio 1 - Preconsulta",
+          riesgo_invima: "IIa",
+          registro_invima: "2018DM-0018115",
+          frecuencia_meses: "6",
+          fecha_ultimo_mtto: "2026-05-20",
+          fecha_proximo_mtto: "2026-11-28",
+          estado_operativo: "Operativo",
+          url_invima_pdf: "https://www.invima.gov.co",
+          url_manual_pdf: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+          url_protocolo_pdf: "",
+          url_calibracion_pdf: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf"
+        },
+        {
+          id_equipo: "EQ-0003",
+          id_cliente: "CLI-001",
+          nombre: "Tomógrafo de Coherencia Óptica (OCT)",
+          marca: "BigVision",
+          modelo: "BV-OCT 1000",
+          serie: "BV-OCT-2024903",
+          ubicacion: "Sala Diagnóstico Especializado",
+          riesgo_invima: "IIa",
+          registro_invima: "2022DM-0025410",
+          frecuencia_meses: "6",
+          fecha_ultimo_mtto: "2026-08-10",
+          fecha_proximo_mtto: "2027-02-10",
+          estado_operativo: "Operativo",
+          url_invima_pdf: "https://www.invima.gov.co",
+          url_manual_pdf: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+          url_protocolo_pdf: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+          url_calibracion_pdf: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf"
+        }
+      ],
+      actividades: [
+        {
+          id_actividad: "ACT-00001",
+          id_cliente: "CLI-001",
+          id_equipo: "EQ-0001",
+          fecha: "2026-06-15",
+          tipo_actividad: "Mantenimiento Preventivo",
+          descripcion: "Limpieza óptica integral de oculares y objetivo, lubricación de rieles X-Y, verificación de fuente LED y prueba de seguridad eléctrica IEC 60601.",
+          repuestos: "N/A",
+          ingeniero_responsable: "Ing. Fernando Conde",
+          estado_cierre: "Cerrado - Operativo",
+          url_reporte_pdf: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf"
+        },
+        {
+          id_actividad: "ACT-00002",
+          id_cliente: "CLI-001",
+          id_equipo: "GENERAL",
+          fecha: "2026-09-30",
+          tipo_actividad: "Tecnovigilancia INVIMA",
+          descripcion: "Reporte periódico trimestral en cero ante la Red Nacional de Tecnovigilancia INVIMA (Radicado RNTV-20260930-881) y capacitación en limpieza óptica.",
+          repuestos: "N/A",
+          ingeniero_responsable: "Ing. Fernando Conde",
+          estado_cierre: "Cerrado - Cumple",
+          url_reporte_pdf: ""
+        }
+      ]
+    };
+
+    function getDemoDb() {
+      const saved = localStorage.getItem(STORAGE_KEYS.DEMO_DB);
+      if (saved) return JSON.parse(saved);
+      localStorage.setItem(STORAGE_KEYS.DEMO_DB, JSON.stringify(INITIAL_DEMO_DB));
+      return JSON.parse(JSON.stringify(INITIAL_DEMO_DB));
+    }
+
+    function saveDemoDb(db) {
+      localStorage.setItem(STORAGE_KEYS.DEMO_DB, JSON.stringify(db));
+    }
+
+    // =========================================================================
+    // CAPA DE COMUNICACIÓN DESACOPLADA (FETCH POST/GET CON APPS SCRIPT)
+    // =========================================================================
+    async function apiRequest(action, payload = {}, method = "POST") {
+      // Si hay URL de Apps Script configurada, consumir el backend real en Google Sheets/Drive
+      if (appState.apiUrl && appState.apiUrl.trim().startsWith("https://")) {
+        if (method === "GET") {
+          const url = new URL(appState.apiUrl);
+          url.searchParams.set("action", action);
+          Object.keys(payload).forEach(k => url.searchParams.set(k, payload[k]));
+          const resp = await fetch(url.toString(), { method: "GET" });
+          return await resp.json();
+        } else {
+          // Content-Type: text/plain evita el preflight OPTIONS de CORS en Apps Script
+          const resp = await fetch(appState.apiUrl, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({ action, ...payload })
+          });
+          return await resp.json();
+        }
+      }
+
+      // Fallback: Simulador local idéntico al contrato JSON de Code.gs
+      return await simulateLocalApi(action, payload);
+    }
+
+    async function simulateLocalApi(action, payload) {
+      await new Promise(r => setTimeout(r, 250));
+      const db = getDemoDb();
+
+      switch (action) {
+        case "login": {
+          const user = db.usuarios.find(u =>
+            u.email.toLowerCase() === String(payload.email).trim().toLowerCase() &&
+            String(u.pin_acceso) === String(payload.pin).trim() &&
+            u.estado === "Activo"
+          );
+          if (!user) return { status: "error", message: "Credenciales inválidas o usuario inactivo." };
+          const copy = { ...user };
+          delete copy.pin_acceso;
+          return { status: "ok", user: copy };
+        }
+        case "getDashboardData": {
+          const user = db.usuarios.find(u => u.id_usuario === payload.id_usuario);
+          if (!user) return { status: "error", message: "Sesión expirada." };
+          if (user.rol === "ADMIN_TECNOPTIX") {
+            return {
+              status: "ok",
+              clientes: db.clientes,
+              equipos: db.equipos,
+              actividades: db.actividades,
+              usuarios: db.usuarios.map(u => { const c = { ...u }; delete c.pin_acceso; return c; })
+            };
+          }
+          const permitidos = String(user.id_cliente_asignado).split(",").map(s => s.trim());
+          return {
+            status: "ok",
+            clientes: db.clientes.filter(c => permitidos.includes(c.id_cliente)),
+            equipos: db.equipos.filter(e => permitidos.includes(e.id_cliente)),
+            actividades: db.actividades.filter(a => permitidos.includes(a.id_cliente)),
+            usuarios: db.usuarios.filter(u => permitidos.includes(u.id_cliente_asignado)).map(u => { const c = { ...u }; delete c.pin_acceso; return c; })
+          };
+        }
+        case "getEquipoPublico": {
+          const eq = db.equipos.find(e => e.id_equipo.toUpperCase() === String(payload.id_equipo || "").toUpperCase());
+          if (!eq) return { status: "error", message: "Equipo no encontrado en el inventario." };
+          const cli = db.clientes.find(c => c.id_cliente === eq.id_cliente) || {};
+          const acts = db.actividades.filter(a => a.id_equipo === eq.id_equipo || (a.id_cliente === eq.id_cliente && a.id_equipo === "GENERAL"));
+          return {
+            status: "ok",
+            equipo: eq,
+            cliente: {
+              nombre_consultorio: cli.nombre_consultorio,
+              medico_responsable: cli.medico_responsable,
+              codigo_reps: cli.codigo_reps,
+              ciudad: cli.ciudad
+            },
+            actividades: acts
+          };
+        }
+        case "createCliente": {
+          const idCliente = "CLI-" + String(db.clientes.length + 1).padStart(3, "0");
+          db.clientes.push({
+            id_cliente: idCliente,
+            ...payload.data,
+            estado: "Activo",
+            id_carpeta_drive: "DEMO_FOLDER_" + idCliente,
+            fecha_registro: new Date().toISOString().split("T")[0]
+          });
+          saveDemoDb(db);
+          return { status: "ok", id_cliente: idCliente };
+        }
+        case "createEquipo": {
+          const idEquipo = "EQ-" + String(db.equipos.length + 1).padStart(4, "0");
+          db.equipos.push({
+            id_equipo: idEquipo,
+            ...payload.data,
+            estado_operativo: "Operativo",
+            url_invima_pdf: "",
+            url_manual_pdf: "",
+            url_protocolo_pdf: "",
+            url_calibracion_pdf: ""
+          });
+          saveDemoDb(db);
+          return { status: "ok", id_equipo: idEquipo };
+        }
+        case "uploadDocumentoEquipo": {
+          const eq = db.equipos.find(e => e.id_equipo === payload.id_equipo);
+          if (!eq) return { status: "error", message: "Equipo no encontrado." };
+          // En modo demo local creamos un Blob URL temporal para visualizarlo de inmediato
+          const byteChars = atob(payload.base64Data);
+          const byteNumbers = new Array(byteChars.length);
+          for (let i = 0; i < byteChars.length; i++) byteNumbers[i] = byteChars.charCodeAt(i);
+          const blob = new Blob([new Uint8Array(byteNumbers)], { type: payload.mimeType || "application/pdf" });
+          const blobUrl = URL.createObjectURL(blob);
+          eq[payload.tipo_doc] = blobUrl;
+          saveDemoDb(db);
+          return { status: "ok", url: blobUrl };
+        }
+        case "createActividad": {
+          const idAct = "ACT-" + String(db.actividades.length + 1).padStart(5, "0");
+          let repUrl = "";
+          if (payload.file && payload.file.base64Data) {
+            const byteChars = atob(payload.file.base64Data);
+            const byteNumbers = new Array(byteChars.length);
+            for (let i = 0; i < byteChars.length; i++) byteNumbers[i] = byteChars.charCodeAt(i);
+            const blob = new Blob([new Uint8Array(byteNumbers)], { type: payload.file.mimeType || "application/pdf" });
+            repUrl = URL.createObjectURL(blob);
+          }
+          const d = payload.data;
+          db.actividades.unshift({
+            id_actividad: idAct,
+            id_cliente: d.id_cliente,
+            id_equipo: d.id_equipo,
+            fecha: d.fecha,
+            tipo_actividad: d.tipo_actividad,
+            descripcion: d.descripcion,
+            repuestos: d.repuestos || "N/A",
+            ingeniero_responsable: d.ingeniero_responsable,
+            estado_cierre: "Cerrado - Cumple",
+            url_reporte_pdf: repUrl
+          });
+          if (d.id_equipo !== "GENERAL" && d.nueva_fecha_proximo_mtto) {
+            const eq = db.equipos.find(e => e.id_equipo === d.id_equipo);
+            if (eq) {
+              eq.fecha_ultimo_mtto = d.fecha;
+              eq.fecha_proximo_mtto = d.nueva_fecha_proximo_mtto;
+            }
+          }
+          saveDemoDb(db);
+          return { status: "ok", id_actividad: idAct, url_reporte_pdf: repUrl };
+        }
+        case "manageUsuario": {
+          const idUsr = "USR-" + String(db.usuarios.length + 1).padStart(3, "0");
+          db.usuarios.push({
+            id_usuario: idUsr,
+            ...payload.data,
+            estado: "Activo"
+          });
+          saveDemoDb(db);
+          return { status: "ok", id_usuario: idUsr };
+        }
+        default:
+          return { status: "error", message: "Acción no soportada." };
+      }
+    }
+
+    // =========================================================================
+    // INICIALIZACIÓN Y ENRUTAMIENTO (QR PÚBLICO VS LOGIN/SESIÓN)
+    // =========================================================================
+    window.addEventListener("DOMContentLoaded", async () => {
+      updateApiBanner();
+
+      // 1. Verificar si la URL trae parámetro público de auditoría QR (?eq=EQ-0001)
+      const params = new URLSearchParams(window.location.search);
+      const eqParam = params.get("eq");
+      if (eqParam) {
+        await loadPublicQrAudit(eqParam);
+        return;
+      }
+
+      // 2. Verificar sesión guardada
+      const savedSession = localStorage.getItem(STORAGE_KEYS.SESSION);
+      if (savedSession) {
+        try {
+          appState.currentUser = JSON.parse(savedSession);
+          await refreshAllData();
+          routeAfterLogin();
+          return;
+        } catch (e) {
+          localStorage.removeItem(STORAGE_KEYS.SESSION);
+        }
+      }
+
+      // 3. Mostrar pantalla de Login
+      showSection("viewLogin");
+    });
+
+    function showSection(sectionId) {
+      ["viewLogin", "viewDashboard", "viewClinicWorkspace", "viewPublicAudit"].forEach(id => {
+        document.getElementById(id).style.display = (id === sectionId) ? (id === "viewLogin" ? "flex" : "block") : "none";
+      });
+      document.getElementById("mainNavbar").style.display = (sectionId === "viewLogin") ? "none" : "block";
+    }
+
+    function updateApiBanner() {
+      const banner = document.getElementById("apiStatusBanner");
+      if (appState.apiUrl && appState.apiUrl.startsWith("https://")) {
+        banner.style.background = "#dcfce7";
+        banner.style.color = "#166534";
+        banner.style.border = "1px solid #86efac";
+        banner.innerHTML = `<span><i class="fa-solid fa-cloud-arrow-up"></i> <strong>Conectado en vivo</strong> a <code>Tecnoptix_biomedica_DB</code></span>`;
+      } else {
+        banner.style.background = "#fef9c3";
+        banner.style.color = "#854d0e";
+        banner.style.border = "1px solid #fde047";
+        banner.innerHTML = `<span><i class="fa-solid fa-flask"></i> <strong>Modo Demostración Local</strong> (Configure su URL <code>/exec</code> para sincronizar con Google Sheets/Drive)</span>`;
+      }
+    }
+
+    // =========================================================================
+    // LOGIN, SESIÓN Y CONTROL DE ROLES
+    // =========================================================================
+    async function handleLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById("loginEmail").value;
+      const pin = document.getElementById("loginPin").value;
+
+      setLoading(true, "Validando credenciales y permisos...");
+      try {
+        const res = await apiRequest("login", { email, pin });
+        if (res.status !== "ok") {
+          showToast(res.message || "Error de autenticación", true);
+          return;
+        }
+        appState.currentUser = res.user;
+        localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify(res.user));
+        await refreshAllData();
+        routeAfterLogin();
+        showToast(`Bienvenido, ${res.user.nombre}`);
+      } catch (err) {
+        showToast("Error de red al conectar con el servidor.", true);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function refreshAllData() {
+      if (!appState.currentUser) return;
+      setLoading(true, "Cargando consultorios y hojas de vida...");
+      try {
+        const res = await apiRequest("getDashboardData", { id_usuario: appState.currentUser.id_usuario });
+        if (res.status === "ok") {
+          appState.clientes = res.clientes || [];
+          appState.equipos = res.equipos || [];
+          appState.actividades = res.actividades || [];
+          appState.usuarios = res.usuarios || [];
+          renderNavbarUser();
+          if (appState.selectedClientId) {
+            openClinicWorkspace(appState.selectedClientId);
+          } else {
+            renderDashboard();
+          }
+        }
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function routeAfterLogin() {
+      renderNavbarUser();
+      const role = appState.currentUser.rol;
+      // Si es un médico/cliente asignado a un único consultorio, entra directo a su espacio
+      if ((role === "CLIENTE_DIRECTOR" || role === "AUDITOR_LECTURA") && appState.clientes.length === 1) {
+        openClinicWorkspace(appState.clientes[0].id_cliente);
+      } else {
+        showDashboard();
+      }
+    }
+
+    function renderNavbarUser() {
+      const container = document.getElementById("navRightControls");
+      if (!appState.currentUser) {
+        container.innerHTML = `
+          <button onclick="exitPublicAuditToLogin()" class="w3-button w3-white w3-text-dark-grey w3-round w3-small" style="font-weight: 600;">
+            <i class="fa-solid fa-right-to-bracket"></i> Iniciar Sesión
+          </button>
+        `;
+        return;
+      }
+
+      const u = appState.currentUser;
+      container.innerHTML = `
+        <div style="text-align: right; font-size: 0.78rem; line-height: 1.3;">
+          <div style="font-weight: 700;">${u.nombre}</div>
+          <div style="opacity: 0.85;"><span class="w3-tag w3-round" style="background: rgba(255,255,255,0.2); font-size: 0.68rem;">${u.rol}</span></div>
+        </div>
+        <button onclick="openApiConfigModal()" class="w3-button w3-round w3-small" style="background: rgba(255,255,255,0.15); color: #fff;" title="Configurar URL API">
+          <i class="fa-solid fa-plug"></i>
+        </button>
+        <button onclick="logout()" class="w3-button w3-white w3-text-dark-grey w3-round w3-small" style="font-weight: 600;">
+          <i class="fa-solid fa-power-off w3-text-red"></i> Salir
+        </button>
+      `;
+    }
+
+    function logout() {
+      localStorage.removeItem(STORAGE_KEYS.SESSION);
+      appState.currentUser = null;
+      appState.selectedClientId = null;
+      showSection("viewLogin");
+    }
+
+    function navigateHome() {
+      if (!appState.currentUser) return;
+      routeAfterLogin();
+    }
+
+    // =========================================================================
+    // DASHBOARD MULTI-CLIENTE
+    // =========================================================================
+    function showDashboard() {
+      appState.selectedClientId = null;
+      showSection("viewDashboard");
+      renderDashboard();
+    }
+
+    function renderDashboard() {
+      const role = appState.currentUser ? appState.currentUser.rol : "";
+      document.getElementById("btnNewClient").style.display = (role === "ADMIN_TECNOPTIX") ? "inline-block" : "none";
+
+      // KPIs
+      document.getElementById("kpiClients").textContent = appState.clientes.length;
+      document.getElementById("kpiEquipments").textContent = appState.equipos.length;
+
+      let vigentes = 0;
+      let alertas = 0;
+      appState.equipos.forEach(eq => {
+        const st = getMaintenanceSemaphore(eq.fecha_proximo_mtto);
+        if (st.code === "VIGENTE") vigentes++;
+        else alertas++;
+      });
+
+      document.getElementById("kpiVigentes").textContent = vigentes;
+      document.getElementById("kpiAlerts").textContent = alertas;
+
+      const grid = document.getElementById("clientsGrid");
+      grid.innerHTML = "";
+
+      if (appState.clientes.length === 0) {
+        grid.innerHTML = `<div class="w3-col s12"><div class="tx-card w3-padding-32 w3-center w3-text-grey">No hay consultorios registrados aún. Haz clic en <strong>+ Nuevo Cliente / Consultorio</strong> para comenzar.</div></div>`;
+        return;
+      }
+
+      appState.clientes.forEach(cli => {
+        const cliEqs = appState.equipos.filter(e => e.id_cliente === cli.id_cliente);
+        const cliAlerts = cliEqs.filter(e => getMaintenanceSemaphore(e.fecha_proximo_mtto).code !== "VIGENTE").length;
+
+        const col = document.createElement("div");
+        col.className = "w3-col l4 m6 s12 w3-margin-bottom";
+        col.style.padding = "0 10px";
+
+        col.innerHTML = `
+          <div class="tx-card tx-client-card w3-padding-large" onclick="openClinicWorkspace('${cli.id_cliente}')" style="height: 100%; display: flex; flex-direction: column; justify-content: space-between;">
+            <div>
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                <span class="w3-tag w3-round" style="background: #0f3d5e; font-size: 0.75rem; font-weight: 700;">${cli.id_cliente}</span>
+                ${cliAlerts > 0
+                  ? `<span class="tx-pill tx-pill-warn"><i class="fa-solid fa-triangle-exclamation"></i> ${cliAlerts} Alerta(s) Mtto</span>`
+                  : `<span class="tx-pill tx-pill-ok"><i class="fa-solid fa-circle-check"></i> Al día Res. 3100</span>`}
+              </div>
+              <h3 style="margin: 0 0 4px 0; font-size: 1.08rem; font-weight: 700; color: #0f3d5e;">${cli.nombre_consultorio}</h3>
+              <div style="font-size: 0.85rem; font-weight: 600; color: #334155; margin-bottom: 6px;">
+                <i class="fa-solid fa-user-doctor w3-text-blue"></i> ${cli.medico_responsable}
+              </div>
+              <div style="font-size: 0.8rem; color: #64748b; line-height: 1.5;">
+                <div><i class="fa-solid fa-location-dot"></i> ${cli.ciudad} &bull; ${cli.direccion}</div>
+                <div><i class="fa-solid fa-id-card"></i> REPS: <strong>${cli.codigo_reps || "Pendiente"}</strong></div>
+              </div>
+            </div>
+
+            <div style="margin-top: 16px; padding-top: 12px; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center;">
+              <span style="font-size: 0.82rem; font-weight: 700; color: #0077b6;">
+                <i class="fa-solid fa-microscope"></i> ${cliEqs.length} Equipos Biomédicos
+              </span>
+              <span style="font-size: 0.82rem; font-weight: 600; color: #0f3d5e;">
+                Gestionar <i class="fa-solid fa-chevron-right"></i>
+              </span>
+            </div>
+          </div>
+        `;
+        grid.appendChild(col);
+      });
+    }
+
+    // =========================================================================
+    // ESPACIO DE TRABAJO DEL CONSULTORIO (4 PESTAÑAS)
+    // =========================================================================
+    function openClinicWorkspace(clientId) {
+      const client = appState.clientes.find(c => c.id_cliente === clientId);
+      if (!client) return;
+
+      appState.selectedClientId = clientId;
+      showSection("viewClinicWorkspace");
+
+      const role = appState.currentUser.rol;
+      const canEditTech = (role === "ADMIN_TECNOPTIX" || role === "INGENIERO_CAMPO");
+      const canManageUsers = (role === "ADMIN_TECNOPTIX");
+
+      document.getElementById("btnBackToClients").style.display = (appState.clientes.length > 1 || role === "ADMIN_TECNOPTIX" || role === "INGENIERO_CAMPO") ? "inline-block" : "none";
+      document.getElementById("btnAddEquipment").style.display = canEditTech ? "inline-block" : "none";
+      document.getElementById("btnAddActivity").style.display = (canEditTech || role === "CLIENTE_DIRECTOR") ? "inline-block" : "none";
+      document.getElementById("btnAddUser").style.display = canManageUsers ? "inline-block" : "none";
+
+      document.getElementById("wsClientCode").textContent = client.id_cliente;
+      document.getElementById("wsRepsBadge").textContent = `REPS: ${client.codigo_reps || "N/A"}`;
+      document.getElementById("wsClinicName").textContent = client.nombre_consultorio;
+      document.getElementById("wsClinicMeta").textContent = `${client.medico_responsable} • ${client.ciudad} (${client.direccion}) • Tel: ${client.telefono || "N/A"}`;
+
+      const driveLink = document.getElementById("wsDriveFolderLink");
+      if (client.id_carpeta_drive && !client.id_carpeta_drive.startsWith("DEMO_")) {
+        driveLink.href = `https://drive.google.com/drive/folders/${client.id_carpeta_drive}`;
+        driveLink.style.display = "inline-block";
+      } else {
+        driveLink.style.display = "none";
+      }
+
+      // Renderizar Normativo
+      document.getElementById("normativoClientDetails").innerHTML = `
+        <div><strong>Razón Social / Consultorio:</strong> ${client.nombre_consultorio}</div>
+        <div><strong>Profesional Titular:</strong> ${client.medico_responsable}</div>
+        <div><strong>NIT / Identificación:</strong> ${client.nit_cc}</div>
+        <div><strong>Código Habilitación REPS:</strong> ${client.codigo_reps}</div>
+        <div><strong>Ubicación:</strong> ${client.direccion}, ${client.ciudad}</div>
+        <div><strong>Contacto:</strong> ${client.telefono} &bull; ${client.email}</div>
+        <div><strong>Fecha Incorporación Programa:</strong> ${client.fecha_registro}</div>
+      `;
+
+      renderClinicEquipments();
+      renderClinicActivities();
+      renderClinicUsers();
+    }
+
+    function switchClinicTab(panelId, btnId) {
+      document.querySelectorAll(".clinic-tab-panel").forEach(p => p.style.display = "none");
+      document.querySelectorAll(".tx-tab-btn").forEach(b => b.classList.remove("tx-tab-active"));
+      document.getElementById(panelId).style.display = "block";
+      document.getElementById(btnId).classList.add("tx-tab-active");
+    }
+
+    // --- PESTAÑA A: INVENTARIO DE EQUIPOS ---
+    function renderClinicEquipments() {
+      const tbody = document.getElementById("clinicEquipmentsTbody");
+      tbody.innerHTML = "";
+
+      const search = (document.getElementById("filterEquipmentInput").value || "").toLowerCase();
+      const statusFilter = document.getElementById("filterEquipmentStatus").value;
+      const role = appState.currentUser.rol;
+      const canUpload = (role === "ADMIN_TECNOPTIX" || role === "INGENIERO_CAMPO");
+
+      const list = appState.equipos.filter(eq => {
+        if (eq.id_cliente !== appState.selectedClientId) return false;
+        const matchText = `${eq.id_equipo} ${eq.nombre} ${eq.marca} ${eq.modelo} ${eq.serie}`.toLowerCase().includes(search);
+        if (!matchText) return false;
+        if (statusFilter !== "ALL") {
+          const sem = getMaintenanceSemaphore(eq.fecha_proximo_mtto);
+          if (sem.code !== statusFilter) return false;
+        }
+        return true;
+      });
+
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="w3-center w3-padding-24 w3-text-grey">No se encontraron equipos registrados con los filtros actuales.</td></tr>`;
+        return;
+      }
+
+      list.forEach(eq => {
+        const sem = getMaintenanceSemaphore(eq.fecha_proximo_mtto);
+        const docsCount = [eq.url_invima_pdf, eq.url_manual_pdf, eq.url_protocolo_pdf, eq.url_calibracion_pdf].filter(Boolean).length;
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td style="font-weight: 700; color: #0f3d5e; white-space: nowrap;">${eq.id_equipo}</td>
+          <td>
+            <div style="font-weight: 700; color: #0f172a;">${eq.nombre}</div>
+            <div style="font-size: 0.78rem; color: #64748b;">${eq.marca} &bull; Mod. ${eq.modelo}</div>
+          </td>
+          <td>
+            <div style="font-family: monospace; font-size: 0.82rem;">S/N: ${eq.serie}</div>
+            <div style="font-size: 0.76rem; color: #64748b;">${eq.ubicacion}</div>
+          </td>
+          <td>
+            <div style="font-weight: 600; color: #0077b6;">${eq.registro_invima}</div>
+            <span class="w3-tag w3-light-grey w3-round" style="font-size: 0.72rem;">Riesgo ${eq.riesgo_invima}</span>
+          </td>
+          <td style="white-space: nowrap; font-size: 0.8rem;">
+            <div><strong>Últ:</strong> ${eq.fecha_ultimo_mtto || "N/A"}</div>
+            <div><strong>Próx:</strong> ${eq.fecha_proximo_mtto || "N/A"}</div>
+          </td>
+          <td><span class="tx-pill ${sem.pillClass}"><i class="fa-solid ${sem.icon}"></i> ${sem.label}</span></td>
+          <td class="w3-center" style="white-space: nowrap;">
+            <button onclick="openQrSheetModal('${eq.id_equipo}')" class="w3-button w3-tiny w3-round" style="background: #0f3d5e; color: #fff; font-weight: 600;" title="Hoja de Vida y Código QR">
+              <i class="fa-solid fa-qrcode"></i> HV &amp; QR
+            </button>
+            <button onclick="openDocManagerModal('${eq.id_equipo}')" class="w3-button w3-tiny w3-round" style="background: #0077b6; color: #fff; font-weight: 600; margin-left: 4px;" title="Gestor Documental PDF">
+              <i class="fa-solid fa-folder-open"></i> PDFs (${docsCount}/4)
+            </button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // --- PESTAÑA B: BITÁCORA DE ACTIVIDADES ---
+    function renderClinicActivities() {
+      const tbody = document.getElementById("clinicActivitiesTbody");
+      tbody.innerHTML = "";
+
+      const list = appState.actividades.filter(a => a.id_cliente === appState.selectedClientId);
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="w3-center w3-padding-24 w3-text-grey">No hay actividades registradas aún para este consultorio.</td></tr>`;
+        return;
+      }
+
+      list.forEach(act => {
+        const eq = appState.equipos.find(e => e.id_equipo === act.id_equipo);
+        const scopeLabel = act.id_equipo === "GENERAL"
+          ? `<span class="w3-tag w3-blue-grey w3-round" style="font-size: 0.72rem;">CONSULTORIO GENERAL</span>`
+          : `<strong>${act.id_equipo}</strong><br><span style="font-size: 0.76rem; color: #64748b;">${eq ? eq.nombre : ""}</span>`;
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td style="white-space: nowrap;">
+            <div style="font-weight: 700; color: #0f3d5e;">${act.fecha}</div>
+            <div style="font-size: 0.72rem; color: #64748b;">${act.id_actividad}</div>
+          </td>
+          <td>${scopeLabel}</td>
+          <td><span class="tx-pill tx-pill-info">${act.tipo_actividad}</span></td>
+          <td style="max-width: 340px;">
+            <div>${act.descripcion}</div>
+            ${act.repuestos && act.repuestos !== "N/A" ? `<div style="font-size: 0.76rem; color: #475569; margin-top: 3px;"><strong>Repuestos:</strong> ${act.repuestos}</div>` : ""}
+          </td>
+          <td style="font-size: 0.82rem;">${act.ingeniero_responsable}</td>
+          <td><span style="color: #166534; font-weight: 600; font-size: 0.8rem;"><i class="fa-solid fa-check"></i> ${act.estado_cierre}</span></td>
+          <td class="w3-center">
+            ${act.url_reporte_pdf
+              ? `<a href="${act.url_reporte_pdf}" target="_blank" class="w3-button w3-tiny w3-round w3-red" style="font-weight: 600;"><i class="fa-solid fa-file-pdf"></i> Ver Acta</a>`
+              : `<span style="font-size: 0.75rem; color: #94a3b8;">Sin adjunto</span>`}
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // --- PESTAÑA C: USUARIOS Y ROLES ---
+    function renderClinicUsers() {
+      const tbody = document.getElementById("clinicUsersTbody");
+      tbody.innerHTML = "";
+
+      const list = appState.usuarios.filter(u =>
+        u.id_cliente_asignado === "ALL" ||
+        String(u.id_cliente_asignado).split(",").map(s => s.trim()).includes(appState.selectedClientId)
+      );
+
+      list.forEach(u => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td style="font-weight: 700;">${u.id_usuario}</td>
+          <td style="font-weight: 600;">${u.nombre}</td>
+          <td>${u.email}</td>
+          <td><span class="tx-pill tx-pill-info">${u.rol}</span></td>
+          <td>${u.id_cliente_asignado === "ALL" ? "Todos los consultorios" : u.id_cliente_asignado}</td>
+          <td>${u.tarjeta_profesional || "N/A"}</td>
+          <td><span class="tx-pill tx-pill-ok">${u.estado}</span></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // =========================================================================
+    // ACCIONES DE CREACIÓN Y SUBIDA DE ARCHIVOS BASE64 A DRIVE
+    // =========================================================================
+    async function submitCreateClient(e) {
+      e.preventDefault();
+      const data = {
+        nombre_consultorio: document.getElementById("ncNombre").value.trim(),
+        medico_responsable: document.getElementById("ncMedico").value.trim(),
+        nit_cc: document.getElementById("ncNit").value.trim(),
+        codigo_reps: document.getElementById("ncReps").value.trim(),
+        ciudad: document.getElementById("ncCiudad").value.trim(),
+        direccion: document.getElementById("ncDireccion").value.trim(),
+        telefono: document.getElementById("ncTelefono").value.trim(),
+        email: document.getElementById("ncEmail").value.trim()
+      };
+
+      setLoading(true, "Creando cliente y estructura de carpetas en Google Drive...");
+      try {
+        const res = await apiRequest("createCliente", { data });
+        if (res.status === "ok") {
+          closeModal("modalNewClient");
+          e.target.reset();
+          await refreshAllData();
+          showToast(`Cliente ${res.id_cliente} creado con carpeta en Drive.`);
+        } else {
+          showToast(res.message || "Error al crear cliente.", true);
+        }
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function openAddEquipmentModal() {
+      const today = new Date().toISOString().split("T")[0];
+      const next6 = new Date();
+      next6.setMonth(next6.getMonth() + 6);
+      document.getElementById("eqFormUltimo").value = today;
+      document.getElementById("eqFormProximo").value = next6.toISOString().split("T")[0];
+      openModal("modalNewEquipment");
+    }
+
+    async function submitCreateEquipment(e) {
+      e.preventDefault();
+      const data = {
+        id_cliente: appState.selectedClientId,
+        nombre: document.getElementById("eqFormNombre").value.trim(),
+        marca: document.getElementById("eqFormMarca").value.trim(),
+        modelo: document.getElementById("eqFormModelo").value.trim(),
+        serie: document.getElementById("eqFormSerie").value.trim(),
+        ubicacion: document.getElementById("eqFormUbicacion").value.trim(),
+        riesgo_invima: document.getElementById("eqFormRiesgo").value,
+        registro_invima: document.getElementById("eqFormInvima").value.trim(),
+        frecuencia_meses: document.getElementById("eqFormFrecuencia").value,
+        fecha_ultimo_mtto: document.getElementById("eqFormUltimo").value,
+        fecha_proximo_mtto: document.getElementById("eqFormProximo").value
+      };
+
+      setLoading(true, "Registrando equipo biomédico...");
+      try {
+        const res = await apiRequest("createEquipo", { data });
+        if (res.status === "ok") {
+          closeModal("modalNewEquipment");
+          e.target.reset();
+          await refreshAllData();
+          showToast(`Equipo ${res.id_equipo} agregado al inventario.`);
+        } else {
+          showToast(res.message || "Error al agregar equipo.", true);
+        }
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // --- GESTOR DOCUMENTAL PDF (BASE64 -> APPS SCRIPT -> GOOGLE DRIVE) ---
+    function openDocManagerModal(idEquipo) {
+      const eq = appState.equipos.find(e => e.id_equipo === idEquipo);
+      if (!eq) return;
+      appState.selectedEquipmentForModal = eq;
+
+      const role = appState.currentUser ? appState.currentUser.rol : "AUDITOR_LECTURA";
+      const canUpload = (role === "ADMIN_TECNOPTIX" || role === "INGENIERO_CAMPO");
+
+      document.getElementById("dmSubtitle").textContent = `${eq.id_equipo} • ${eq.marca} ${eq.modelo} (S/N: ${eq.serie})`;
+      document.getElementById("dmTitle").textContent = `Documentación Regulatoria: ${eq.nombre}`;
+
+      const docSlots = [
+        { key: "url_invima_pdf", label: "1. Registro Sanitario INVIMA / Permiso Comercialización", icon: "fa-file-shield", color: "#0077b6" },
+        { key: "url_manual_pdf", label: "2. Manual de Usuario o Guía Rápida en Español", icon: "fa-book-medical", color: "#0f3d5e" },
+        { key: "url_protocolo_pdf", label: "3. Protocolo de Mantenimiento Preventivo y Limpieza", icon: "fa-clipboard-check", color: "#0d9488" },
+        { key: "url_calibracion_pdf", label: "4. Certificado de Calibración / Verificación Metrológica", icon: "fa-certificate", color: "#d97706" }
+      ];
+
+      const container = document.getElementById("dmSlotsContainer");
+      container.innerHTML = "";
+
+      docSlots.forEach(slot => {
+        const currentUrl = eq[slot.key];
+        const card = document.createElement("div");
+        card.style.border = "1px solid #cbd5e1";
+        card.style.borderRadius = "8px";
+        card.style.padding = "12px 14px";
+        card.style.marginBottom = "10px";
+        card.style.background = currentUrl ? "#f8fafc" : "#fffbeb";
+
+        card.innerHTML = `
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <i class="fa-solid ${slot.icon}" style="color: ${slot.color}; font-size: 1.2rem;"></i>
+              <div>
+                <div style="font-weight: 700; font-size: 0.88rem; color: #0f172a;">${slot.label}</div>
+                <div style="font-size: 0.76rem; color: ${currentUrl ? "#166534" : "#b45309"};">
+                  ${currentUrl ? "<i class='fa-solid fa-circle-check'></i> Archivo cargado y disponible en Drive" : "<i class='fa-solid fa-circle-exclamation'></i> Pendiente por cargar PDF"}
+                </div>
+              </div>
+            </div>
+
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+              ${currentUrl ? `<a href="${currentUrl}" target="_blank" class="w3-button w3-tiny w3-round" style="background: #0f3d5e; color: #fff; font-weight: 600;"><i class="fa-solid fa-eye"></i> Abrir PDF</a>` : ""}
+              ${canUpload ? `
+                <label class="w3-button w3-tiny w3-white w3-border w3-round" style="font-weight: 600; cursor: pointer;">
+                  <i class="fa-solid fa-cloud-arrow-up w3-text-blue"></i> ${currentUrl ? "Reemplazar PDF" : "Subir PDF"}
+                  <input type="file" accept="application/pdf,image/*" style="display: none;" onchange="handleEquipmentFileUpload(event, '${eq.id_equipo}', '${slot.key}')">
+                </label>
+              ` : ""}
+            </div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+
+      openModal("modalDocManager");
+    }
+
+    async function handleEquipmentFileUpload(event, idEquipo, tipoDoc) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      setLoading(true, `Subiendo "${file.name}" a Google Drive...`);
+      try {
+        const base64Data = await fileToBase64(file);
+        const res = await apiRequest("uploadDocumentoEquipo", {
+          id_cliente: appState.selectedClientId,
+          id_equipo: idEquipo,
+          tipo_doc: tipoDoc,
+          fileName: file.name,
+          mimeType: file.type || "application/pdf",
+          base64Data: base64Data
+        });
+
+        if (res.status === "ok") {
+          await refreshAllData();
+          openDocManagerModal(idEquipo);
+          showToast("Documento subido a Google Drive y vinculado a la hoja de vida.");
+        } else {
+          showToast(res.message || "Error al subir archivo.", true);
+        }
+      } catch (err) {
+        showToast("Error procesando el archivo PDF.", true);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // --- ACTIVIDADES Y REPORTES FIRMADOS ---
+    function openAddActivityModal() {
+      const select = document.getElementById("actFormEquipo");
+      select.innerHTML = `<option value="GENERAL">CONSULTORIO GENERAL (Tecnovigilancia / Capacitación / Auditoría)</option>`;
+      appState.equipos
+        .filter(e => e.id_cliente === appState.selectedClientId)
+        .forEach(eq => {
+          const opt = document.createElement("option");
+          opt.value = eq.id_equipo;
+          opt.textContent = `${eq.id_equipo} — ${eq.nombre} (${eq.marca} ${eq.modelo})`;
+          select.appendChild(opt);
+        });
+
+      document.getElementById("actFormFecha").value = new Date().toISOString().split("T")[0];
+      document.getElementById("actFormIng").value = appState.currentUser ? appState.currentUser.nombre : "Ing. Fernando Conde";
+      toggleNextMaintField();
+      openModal("modalNewActivity");
+    }
+
+    function toggleNextMaintField() {
+      const val = document.getElementById("actFormEquipo").value;
+      const group = document.getElementById("nextMaintGroup");
+      if (val === "GENERAL") {
+        group.style.display = "none";
+      } else {
+        group.style.display = "block";
+        const next6 = new Date();
+        next6.setMonth(next6.getMonth() + 6);
+        document.getElementById("actFormProximo").value = next6.toISOString().split("T")[0];
+      }
+    }
+
+    async function submitCreateActivity(e) {
+      e.preventDefault();
+      const idEquipo = document.getElementById("actFormEquipo").value;
+      const fileInput = document.getElementById("actFormFile");
+      let filePayload = null;
+
+      setLoading(true, "Guardando registro en bitácora...");
+      try {
+        if (fileInput.files && fileInput.files[0]) {
+          const f = fileInput.files[0];
+          const b64 = await fileToBase64(f);
+          filePayload = { fileName: f.name, mimeType: f.type || "application/pdf", base64Data: b64 };
+        }
+
+        const data = {
+          id_cliente: appState.selectedClientId,
+          id_equipo: idEquipo,
+          fecha: document.getElementById("actFormFecha").value,
+          tipo_actividad: document.getElementById("actFormTipo").value,
+          descripcion: document.getElementById("actFormDesc").value.trim(),
+          repuestos: document.getElementById("actFormRepuestos").value.trim(),
+          ingeniero_responsable: document.getElementById("actFormIng").value.trim(),
+          nueva_fecha_proximo_mtto: idEquipo !== "GENERAL" ? document.getElementById("actFormProximo").value : ""
+        };
+
+        const res = await apiRequest("createActividad", { data, file: filePayload });
+        if (res.status === "ok") {
+          closeModal("modalNewActivity");
+          e.target.reset();
+          await refreshAllData();
+          showToast(`Actividad ${res.id_actividad} registrada correctamente.`);
+        } else {
+          showToast(res.message || "Error al guardar actividad.", true);
+        }
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // --- ASIGNAR USUARIO Y ROL ---
+    function openAddUserModal() {
+      openModal("modalNewUser");
+    }
+
+    async function submitCreateUser(e) {
+      e.preventDefault();
+      const data = {
+        nombre: document.getElementById("usrFormNombre").value.trim(),
+        email: document.getElementById("usrFormEmail").value.trim(),
+        pin_acceso: document.getElementById("usrFormPin").value.trim(),
+        rol: document.getElementById("usrFormRol").value,
+        id_cliente_asignado: document.getElementById("usrFormRol").value === "ADMIN_TECNOPTIX" ? "ALL" : appState.selectedClientId,
+        tarjeta_profesional: document.getElementById("usrFormRegistro").value.trim() || "N/A"
+      };
+
+      setLoading(true, "Asignando usuario y permisos...");
+      try {
+        const res = await apiRequest("manageUsuario", { data });
+        if (res.status === "ok") {
+          closeModal("modalNewUser");
+          e.target.reset();
+          await refreshAllData();
+          showToast(`Usuario ${res.id_usuario} asignado correctamente.`);
+        } else {
+          showToast(res.message || "Error al asignar usuario.", true);
+        }
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // =========================================================================
+    // MODAL HOJA DE VIDA & ETIQUETA QR + VISTA PÚBLICA AUDITORÍA (?eq=EQ-0001)
+    // =========================================================================
+    function getPublicEquipmentUrl(idEquipo) {
+      const base = window.location.href.split("?")[0];
+      return `${base}?eq=${idEquipo}`;
+    }
+
+    function openQrSheetModal(idEquipo) {
+      const eq = appState.equipos.find(e => e.id_equipo === idEquipo);
+      if (!eq) return;
+      appState.selectedEquipmentForModal = eq;
+
+      const sem = getMaintenanceSemaphore(eq.fecha_proximo_mtto);
+      document.getElementById("qrModalHeaderTitle").innerHTML = `<i class="fa-solid fa-qrcode"></i> Hoja de Vida: ${eq.nombre} (${eq.id_equipo})`;
+      document.getElementById("qrStickerCaption").textContent = `${eq.id_equipo} • S/N: ${eq.serie}`;
+
+      document.getElementById("qrSheetDetails").innerHTML = `
+        <div style="margin-bottom: 8px;"><span class="tx-pill ${sem.pillClass}"><i class="fa-solid ${sem.icon}"></i> ${sem.label}</span></div>
+        <div><strong>Marca / Modelo:</strong> ${eq.marca} &bull; ${eq.modelo}</div>
+        <div><strong>Número de Serie:</strong> ${eq.serie}</div>
+        <div><strong>Ubicación:</strong> ${eq.ubicacion}</div>
+        <div><strong>Registro Sanitario INVIMA:</strong> <span style="color: #0077b6; font-weight: 700;">${eq.registro_invima}</span> (Riesgo ${eq.riesgo_invima})</div>
+        <div><strong>Frecuencia Mantenimiento:</strong> Cada ${eq.frecuencia_meses} meses</div>
+        <div><strong>Último Mantenimiento:</strong> ${eq.fecha_ultimo_mtto}</div>
+        <div><strong>Próximo Mantenimiento:</strong> ${eq.fecha_proximo_mtto}</div>
+        <div style="margin-top: 10px; padding-top: 8px; border-top: 1px solid #e2e8f0; font-size: 0.78rem; color: #64748b;">
+          <strong>URL Pública QR:</strong><br>
+          <code style="word-break: break-all;">${getPublicEquipmentUrl(eq.id_equipo)}</code>
+        </div>
+      `;
+
+      if (typeof QRious !== "undefined") {
+        new QRious({
+          element: document.getElementById("modalQrCanvas"),
+          value: getPublicEquipmentUrl(eq.id_equipo),
+          size: 145,
+          level: "M",
+          foreground: "#0f3d5e",
+          background: "#ffffff"
+        });
+      }
+
+      openModal("modalQrSheet");
+    }
+
+    function printAdhesiveLabel() {
+      const eq = appState.selectedEquipmentForModal;
+      if (!eq) return;
+      const qrImg = document.getElementById("modalQrCanvas").toDataURL("image/png");
+      const win = window.open("", "_blank", "width=440,height=340");
+      win.document.write(`
+        <html>
+        <head><title>Etiqueta QR - ${eq.id_equipo}</title></head>
+        <body style="font-family: Arial, sans-serif; margin: 10px;">
+          <div style="border: 2px solid #0f3d5e; border-radius: 8px; padding: 10px; max-width: 340px;">
+            <div style="background: #0f3d5e; color: #fff; padding: 5px; text-align: center; font-weight: bold; font-size: 12px; margin-bottom: 8px;">
+              TECNOPTIX SAS &bull; INGENIERÍA BIOMÉDICA
+            </div>
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <img src="${qrImg}" style="width: 96px; height: 96px;" />
+              <div style="font-size: 11px; line-height: 1.45;">
+                <div><strong>ID:</strong> ${eq.id_equipo}</div>
+                <div><strong>EQUIPO:</strong> ${eq.nombre}</div>
+                <div><strong>SERIE:</strong> ${eq.serie}</div>
+                <div><strong>ÚLT. MTTO:</strong> ${eq.fecha_ultimo_mtto}</div>
+                <div><strong>PRÓX. MTTO:</strong> ${eq.fecha_proximo_mtto}</div>
+              </div>
+            </div>
+            <div style="border-top: 1px solid #ccc; margin-top: 6px; padding-top: 4px; font-size: 9px; text-align: center;">
+              Escanee el QR para ver Hoja de Vida, Manuales y Registro INVIMA (Res. 3100)
+            </div>
+          </div>
+          <script>window.onload = function(){ window.print(); window.close(); }<\/script>
+        </body>
+        </html>
+      `);
+      win.document.close();
+    }
+
+    function openPublicAuditForCurrentModalEq() {
+      if (!appState.selectedEquipmentForModal) return;
+      closeModal("modalQrSheet");
+      loadPublicQrAudit(appState.selectedEquipmentForModal.id_equipo);
+    }
+
+    function previewPublicQrDemo() {
+      loadPublicQrAudit("EQ-0001");
+    }
+
+    async function loadPublicQrAudit(idEquipo) {
+      setLoading(true, `Consultando Hoja de Vida Pública (${idEquipo})...`);
+      try {
+        const res = await apiRequest("getEquipoPublico", { id_equipo: idEquipo }, "GET");
+        showSection("viewPublicAudit");
+        renderNavbarUser();
+
+        const container = document.getElementById("publicAuditContainer");
+        if (res.status !== "ok") {
+          container.innerHTML = `<div class="tx-card w3-padding-32 w3-center w3-text-red"><strong>${res.message || "Equipo no encontrado."}</strong></div>`;
+          return;
+        }
+
+        const eq = res.equipo;
+        const cli = res.cliente || {};
+        const acts = res.actividades || [];
+        const sem = getMaintenanceSemaphore(eq.fecha_proximo_mtto);
+
+        container.innerHTML = `
+          <div class="tx-card w3-padding-large w3-margin-bottom">
+            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; border-bottom: 1px solid #e2e8f0; padding-bottom: 14px; margin-bottom: 16px;">
+              <div>
+                <span class="w3-tag w3-round" style="background: #0f3d5e; font-weight: 700;">${eq.id_equipo}</span>
+                <span class="w3-tag w3-round w3-blue-grey" style="margin-left: 4px;">Riesgo INVIMA: ${eq.riesgo_invima}</span>
+                <h1 style="margin: 8px 0 4px 0; font-size: 1.5rem; font-weight: 700; color: #0f3d5e;">${eq.nombre}</h1>
+                <div style="font-size: 0.88rem; color: #475569;">
+                  <strong>Prestador:</strong> ${cli.nombre_consultorio || "Consultorio"} (${cli.medico_responsable || ""}) &bull; <strong>REPS:</strong> ${cli.codigo_reps || "N/A"}
+                </div>
+              </div>
+              <div>
+                <span class="tx-pill ${sem.pillClass}" style="font-size: 0.86rem; padding: 6px 14px;"><i class="fa-solid ${sem.icon}"></i> ${sem.label}</span>
+              </div>
+            </div>
+
+            <div class="w3-row-padding" style="margin: 0 -10px;">
+              <div class="w3-col l3 m6 s6 w3-margin-bottom" style="padding: 0 10px;">
+                <span class="tx-spec-label">Marca / Fabricante</span>
+                <span class="tx-spec-val">${eq.marca}</span>
+              </div>
+              <div class="w3-col l3 m6 s6 w3-margin-bottom" style="padding: 0 10px;">
+                <span class="tx-spec-label">Modelo</span>
+                <span class="tx-spec-val">${eq.modelo}</span>
+              </div>
+              <div class="w3-col l3 m6 s6 w3-margin-bottom" style="padding: 0 10px;">
+                <span class="tx-spec-label">Número de Serie</span>
+                <span class="tx-spec-val">${eq.serie}</span>
+              </div>
+              <div class="w3-col l3 m6 s6 w3-margin-bottom" style="padding: 0 10px;">
+                <span class="tx-spec-label">Ubicación Física</span>
+                <span class="tx-spec-val">${eq.ubicacion}</span>
+              </div>
+              <div class="w3-col l3 m6 s6 w3-margin-bottom" style="padding: 0 10px;">
+                <span class="tx-spec-label">Registro Sanitario INVIMA</span>
+                <span class="tx-spec-val" style="color: #0077b6;">${eq.registro_invima}</span>
+              </div>
+              <div class="w3-col l3 m6 s6 w3-margin-bottom" style="padding: 0 10px;">
+                <span class="tx-spec-label">Frecuencia Mtto.</span>
+                <span class="tx-spec-val">Cada ${eq.frecuencia_meses} meses</span>
+              </div>
+              <div class="w3-col l3 m6 s6 w3-margin-bottom" style="padding: 0 10px;">
+                <span class="tx-spec-label">Último Mantenimiento</span>
+                <span class="tx-spec-val">${eq.fecha_ultimo_mtto}</span>
+              </div>
+              <div class="w3-col l3 m6 s6 w3-margin-bottom" style="padding: 0 10px;">
+                <span class="tx-spec-label">Próximo Mantenimiento</span>
+                <span class="tx-spec-val">${eq.fecha_proximo_mtto}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Soportes Documentales en Google Drive -->
+          <div class="tx-card w3-padding-large w3-margin-bottom">
+            <h2 style="margin: 0 0 12px 0; font-size: 1.12rem; font-weight: 700; color: #0f3d5e;">
+              <i class="fa-solid fa-folder-open"></i> Soportes Regulatorios y Manuales en Español
+            </h2>
+            <div class="w3-row-padding" style="margin: 0 -8px;">
+              ${renderPublicDocButton("Registro Sanitario INVIMA", eq.url_invima_pdf, "fa-file-shield")}
+              ${renderPublicDocButton("Manual / Guía Rápida Español", eq.url_manual_pdf, "fa-book-medical")}
+              ${renderPublicDocButton("Protocolo Mtto. y Limpieza", eq.url_protocolo_pdf, "fa-clipboard-check")}
+              ${renderPublicDocButton("Certificado Calibración", eq.url_calibracion_pdf, "fa-certificate")}
+            </div>
+          </div>
+
+          <!-- Historial de Intervenciones -->
+          <div class="tx-card w3-padding-large w3-margin-bottom">
+            <h2 style="margin: 0 0 12px 0; font-size: 1.12rem; font-weight: 700; color: #0f3d5e;">
+              <i class="fa-solid fa-screwdriver-wrench"></i> Historial Cronológico de Mantenimiento y Tecnovigilancia
+            </h2>
+            <div class="w3-responsive">
+              <table class="w3-table w3-bordered" style="font-size: 0.86rem;">
+                <thead>
+                  <tr style="background: #f1f5f9; color: #0f3d5e;">
+                    <th>Fecha</th>
+                    <th>Tipo</th>
+                    <th>Descripción Técnica</th>
+                    <th>Ingeniero Responsable</th>
+                    <th>Reporte</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${acts.length === 0
+                    ? `<tr><td colspan="5" class="w3-center w3-text-grey">Sin intervenciones registradas aún.</td></tr>`
+                    : acts.map(a => `
+                      <tr>
+                        <td style="white-space: nowrap; font-weight: 600;">${a.fecha}</td>
+                        <td><span class="tx-pill tx-pill-info">${a.tipo_actividad}</span></td>
+                        <td>${a.descripcion}</td>
+                        <td>${a.ingeniero_responsable}</td>
+                        <td>${a.url_reporte_pdf ? `<a href="${a.url_reporte_pdf}" target="_blank" class="w3-button w3-tiny w3-red w3-round">Ver PDF</a>` : "Verificado"}</td>
+                      </tr>
+                    `).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="tx-card w3-padding" style="background: #f8fafc; font-size: 0.84rem; color: #334155;">
+            <strong>Dirección Técnica Biomédica:</strong> Tecnoptix SAS &bull; Ing. Fernando Conde (Ingeniero Biomédico - Matrícula COPNIA Vigente).
+          </div>
+        `;
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function renderPublicDocButton(title, url, icon) {
+      return `
+        <div class="w3-col l3 m6 s12 w3-margin-bottom" style="padding: 0 8px;">
+          <div style="border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; background: #f8fafc; height: 100%; display: flex; flex-direction: column; justify-content: space-between;">
+            <div style="font-weight: 700; font-size: 0.86rem; color: #0f172a; margin-bottom: 10px;">
+              <i class="fa-solid ${icon} w3-text-blue"></i> ${title}
+            </div>
+            ${url
+              ? `<a href="${url}" target="_blank" class="w3-button w3-small w3-round w3-block" style="background: #0077b6; color: #fff; font-weight: 600;"><i class="fa-solid fa-file-pdf"></i> Consultar PDF</a>`
+              : `<span class="w3-tag w3-light-grey w3-round w3-block w3-center" style="padding: 6px; font-size: 0.76rem; color: #64748b;">No adjunto</span>`}
+          </div>
+        </div>
+      `;
+    }
+
+    function exitPublicAuditToLogin() {
+      try {
+        const cleanUrl = window.location.href.split("?")[0];
+        window.history.replaceState({}, "", cleanUrl);
+      } catch (e) {}
+      if (appState.currentUser) {
+        routeAfterLogin();
+      } else {
+        showSection("viewLogin");
+      }
+    }
+
+    // =========================================================================
+    // UTILIDADES (SEMÁFORO DE VENCIMIENTO, BASE64, MODALES Y TOAST)
+    // =========================================================================
+    function getMaintenanceSemaphore(nextDateStr) {
+      if (!nextDateStr) {
+        return { code: "PROXIMO", label: "Sin fecha programada", pillClass: "tx-pill-warn", icon: "fa-clock" };
+      }
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const nextDate = new Date(nextDateStr + "T00:00:00");
+      const diffDays = Math.ceil((nextDate - today) / (1000 * 60 * 60 * 24));
+
+      if (diffDays < 0) {
+        return { code: "VENCIDO", label: `Vencido (${Math.abs(diffDays)}d)`, pillClass: "tx-pill-danger", icon: "fa-circle-exclamation" };
+      }
+      if (diffDays <= 30) {
+        return { code: "PROXIMO", label: `Vence en ${diffDays}d`, pillClass: "tx-pill-warn", icon: "fa-clock" };
+      }
+      return { code: "VIGENTE", label: "Vigente", pillClass: "tx-pill-ok", icon: "fa-circle-check" };
+    }
+
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const result = reader.result;
+          const base64 = result.split(",")[1];
+          resolve(base64);
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function openApiConfigModal() {
+      document.getElementById("inputApiUrl").value = appState.apiUrl || "";
+      openModal("modalApiConfig");
+    }
+
+    function saveApiUrl() {
+      const val = document.getElementById("inputApiUrl").value.trim();
+      appState.apiUrl = val;
+      localStorage.setItem(STORAGE_KEYS.API_URL, val);
+      updateApiBanner();
+      closeModal("modalApiConfig");
+      showToast("Endpoint de Google Apps Script guardado.");
+    }
+
+    function clearApiUrl() {
+      appState.apiUrl = "";
+      localStorage.removeItem(STORAGE_KEYS.API_URL);
+      document.getElementById("inputApiUrl").value = "";
+      updateApiBanner();
+      closeModal("modalApiConfig");
+      showToast("Modo Demostración Local activado.");
+    }
+
+    function openModal(id) {
+      document.getElementById(id).style.display = "block";
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).style.display = "none";
+    }
+
+    function setLoading(isLoading, text = "Procesando...") {
+      const overlay = document.getElementById("globalLoader");
+      document.getElementById("loaderText").textContent = text;
+      overlay.style.display = isLoading ? "flex" : "none";
+    }
+
+    function showToast(msg, isError = false) {
+      const box = document.getElementById("toastBox");
+      const icon = document.getElementById("toastIcon");
+      document.getElementById("toastMsg").textContent = msg;
+      icon.className = isError ? "fa-solid fa-circle-xmark" : "fa-solid fa-circle-check";
+      icon.style.color = isError ? "#f87171" : "#4ade80";
+      box.style.display = "flex";
+      setTimeout(() => {
+        box.style.display = "none";
+      }, 4200);
+    }
+  </script>
+</body>
+</html>
