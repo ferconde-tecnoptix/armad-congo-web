@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gestión de Leads y Seguimiento por Zona</title>
+  <link rel="stylesheet" href="https://www.w3schools.com/w3css/4/w3.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    body { background-color: #f4f6f9; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    .topbar { background: linear-gradient(135deg, #0d3b66 0%, #1d5b96 100%); color: #fff; }
+    .card-panel { background: #fff; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    .result-item { cursor: pointer; transition: background 0.15s; border-bottom: 1px solid #eee; }
+    .result-item:hover { background-color: #eef5fc; }
+    .result-item.active { background-color: #d9ebff; border-left: 4px solid #0d3b66; }
+    .badge-id { background: #0d3b66; color: #fff; padding: 2px 7px; border-radius: 4px; font-size: 11px; font-weight: bold; }
+    .seg-box { border-left: 3px solid #1d5b96; background: #f9fbfd; padding: 10px 14px; margin-bottom: 10px; border-radius: 0 6px 6px 0; }
+    .loader-overlay {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(255,255,255,0.75); z-index: 9999;
+      display: flex; align-items: center; justify-content: center; flex-direction: column;
+    }
+  </style>
+</head>
+<body>
+
+<!-- Loader -->
+<div id="loader" class="loader-overlay" style="display:none;">
+  <i class="fa fa-spinner fa-spin fa-3x w3-text-indigo"></i>
+  <p id="loaderText" class="w3-margin-top w3-text-dark-grey w3-large">Sincronizando con Google Sheets...</p>
+</div>
+
+<!-- Header -->
+<header class="topbar w3-padding-16 w3-margin-bottom">
+  <div class="w3-content" style="max-width:1280px; padding:0 16px;">
+    <div class="w3-row">
+      <div class="w3-col m8">
+        <h3 class="w3-margin-0"><i class="fa-solid fa-address-book w3-margin-right"></i>Directorio Comercial & Seguimiento por Zona</h3>
+        <small class="w3-opacity">Conexión directa a Hojas de Cálculo • Especialistas e Instituciones</small>
+      </div>
+      <div class="w3-col m4 w3-right-align w3-padding-top">
+        <span id="statusBadge" class="w3-tag w3-round w3-green"><i class="fa fa-check-circle"></i> Conectado</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="w3-content" style="max-width:1280px; padding:0 16px 40px 16px;">
+
+  <!-- Barra de Selección: Zona + Pestaña -->
+  <div class="card-panel w3-padding w3-margin-bottom">
+    <div class="w3-row-padding">
+      <div class="w3-col m5 s12 w3-margin-bottom">
+        <label class="w3-text-indigo"><b>1. Seleccione la Hoja (Zona):</b></label>
+        <select id="selectZona" class="w3-select w3-border w3-round" onchange="cargarDatosZona()">
+          <option value="centro">Leads Zona Centro</option>
+          <option value="noroccidente">Leads Zona Noroccidente</option>
+          <option value="suroccidente">Leads Zona Suroccidente</option>
+          <option value="norte_oriente">Leads Zona Norte y Oriente</option>
+        </select>
+      </div>
+
+      <div class="w3-col m4 s12 w3-margin-bottom">
+        <label class="w3-text-indigo"><b>2. Seleccione Pestaña:</b></label>
+        <div class="w3-bar w3-border w3-round">
+          <button id="btnTabEsp" class="w3-bar-item w3-button w3-indigo" style="width:50%;" onclick="cambiarTipo('Especialistas')">
+            <i class="fa fa-user-doctor"></i> Especialistas
+          </button>
+          <button id="btnTabInst" class="w3-bar-item w3-button w3-white" style="width:50%;" onclick="cambiarTipo('Instituciones')">
+            <i class="fa fa-hospital"></i> Instituciones
+          </button>
+        </div>
+      </div>
+
+      <div class="w3-col m3 s12 w3-margin-bottom">
+        <label class="w3-text-grey"><b>Total Registros:</b></label>
+        <div class="w3-padding-small w3-light-grey w3-round w3-center">
+          <span id="contadorRegistros" class="w3-large w3-text-indigo"><b>0</b></span> registros cargados
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cuerpo Principal: Buscador a la izquierda, Formulario + Seguimiento a la derecha -->
+  <div class="w3-row-padding" style="margin:0 -8px;">
+
+    <!-- Panel Izquierdo: Búsqueda y Filtrado -->
+    <div class="w3-col l4 m5 s12 w3-margin-bottom">
+      <div class="card-panel w3-padding">
+        <label class="w3-text-indigo"><b>3. Buscar o Crear Contacto:</b></label>
+        <div class="w3-row w3-margin-top w3-margin-bottom">
+          <input type="text" id="inputBusqueda" class="w3-input w3-border w3-round" 
+                 placeholder="Escriba nombre, apellido, clínica o ciudad..." oninput="filtrarRegistros()">
+        </div>
+
+        <button class="w3-button w3-block w3-teal w3-round w3-margin-bottom" onclick="prepararNuevoRegistro()">
+          <i class="fa fa-plus-circle"></i> Crear nuevo <span id="lblBtnNuevo">Especialista</span>
+        </button>
+
+        <div class="w3-small w3-text-grey w3-margin-bottom" id="infoFiltro">Mostrando coincidencias...</div>
+
+        <div id="listaResultados" style="max-height: 540px; overflow-y: auto; border: 1px solid #e0e0e0; border-radius: 6px;">
+          <!-- Items filtrados dinámicamente -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Panel Derecho: Edición / Creación y Seguimiento -->
+    <div class="w3-col l8 m7 s12">
+      <div class="card-panel w3-padding-large">
+        <div class="w3-row w3-border-bottom w3-padding-bottom w3-margin-bottom">
+          <div class="w3-col s8">
+            <h4 id="tituloFormulario" class="w3-margin-0 w3-text-indigo">Nuevo Registro</h4>
+          </div>
+          <div class="w3-col s4 w3-right-align">
+            <span id="badgeModo" class="w3-tag w3-teal w3-round">MODO CREACIÓN</span>
+          </div>
+        </div>
+
+        <!-- Formulario Dinámico según columnas de la hoja -->
+        <form id="formContacto" onsubmit="guardarContacto(event)">
+          <div id="camposDinamicos" class="w3-row-padding" style="margin: 0 -8px;">
+            <!-- Inputs generados automáticamente -->
+          </div>
+
+          <!-- Bloque para agregar Seguimiento al guardar -->
+          <div class="w3-panel w3-pale-blue w3-leftbar w3-border-indigo w3-padding w3-margin-top">
+            <label class="w3-text-indigo"><b><i class="fa fa-comment-medical"></i> Agregar Registro de Seguimiento / Conversación (Opcional al guardar):</b></label>
+            <textarea id="txtNuevoSeguimiento" class="w3-input w3-border w3-round w3-margin-top" rows="3" 
+                      placeholder="Ej: Llamada telefónica con asistente, interesado en demo de lámpara de hendidura SL-19 para enero..."></textarea>
+          </div>
+
+          <div class="w3-margin-top w3-right-align">
+            <button type="button" class="w3-button w3-light-grey w3-round w3-margin-right" onclick="prepararNuevoRegistro()">
+              Limpiar
+            </button>
+            <button type="submit" class="w3-button w3-indigo w3-round w3-large">
+              <i class="fa fa-save"></i> Guardar Datos y Seguimiento
+            </button>
+          </div>
+        </form>
+
+        <!-- Historial de Seguimiento del Contacto Seleccionado -->
+        <div id="seccionHistorial" class="w3-margin-top w3-padding-top w3-border-top" style="display:none;">
+          <div class="w3-row w3-margin-bottom">
+            <div class="w3-col s8">
+              <h5 class="w3-text-dark-grey w3-margin-0"><i class="fa fa-clock-rotate-left"></i> Historial de Seguimiento (<span id="countSeg">0</span>)</h5>
+            </div>
+            <div class="w3-col s4 w3-right-align">
+              <button type="button" class="w3-button w3-small w3-blue w3-round" onclick="guardarSoloSeguimiento()">
+                <i class="fa fa-paper-plane"></i> Registrar solo seguimiento
+              </button>
+            </div>
+          </div>
+          <div id="listaSeguimientos"></div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  // REEMPLAZAR CON LA URL DE IMPLEMENTACIÓN DE TU GOOGLE APPS SCRIPT
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzzPdI_3XSisZTfWfxYRkAlmDhNPGBnwz4USfru-_DczXr0_4OT7WX-azT6YoWNURzPEw/exec";
+
+  let estado = {
+    zona: "centro",
+    tipo: "Especialistas",
+    headers: [],
+    records: [],
+    seguimientos: [],
+    selectedId: null
+  };
+
+  window.addEventListener("DOMContentLoaded", () => {
+    cargarDatosZona();
+  });
+
+  function showLoader(msg) {
+    document.getElementById("loaderText").innerText = msg || "Procesando...";
+    document.getElementById("loader").style.display = "flex";
+  }
+
+  function hideLoader() {
+    document.getElementById("loader").style.display = "none";
+  }
+
+  async function cargarDatosZona() {
+    estado.zona = document.getElementById("selectZona").value;
+    showLoader(`Cargando ${estado.tipo} de ${document.getElementById("selectZona").selectedOptions[0].text}...`);
+
+    try {
+      const url = `${SCRIPT_URL}?action=getData&zona=${encodeURIComponent(estado.zona)}&tipo=${encodeURIComponent(estado.tipo)}`;
+      const res = await fetch(url);
+      const data = await res.json();
+
+      if (data.status !== "ok") {
+        alert("Error: " + data.message);
+        hideLoader();
+        return;
+      }
+
+      estado.headers = data.headers;
+      estado.records = data.records;
+      estado.seguimientos = data.seguimientos || [];
+
+      document.getElementById("contadorRegistros").innerText = estado.records.length;
+      renderizarCamposFormulario();
+      prepararNuevoRegistro();
+      filtrarRegistros();
+    } catch (err) {
+      alert("Error de conexión con Google Apps Script: " + err.message);
+    } finally {
+      hideLoader();
+    }
+  }
+
+  function cambiarTipo(nuevoTipo) {
+    estado.tipo = nuevoTipo;
+    const btnEsp = document.getElementById("btnTabEsp");
+    const btnInst = document.getElementById("btnTabInst");
+
+    if (nuevoTipo === "Especialistas") {
+      btnEsp.className = "w3-bar-item w3-button w3-indigo";
+      btnInst.className = "w3-bar-item w3-button w3-white";
+      document.getElementById("lblBtnNuevo").innerText = "Especialista";
+    } else {
+      btnInst.className = "w3-bar-item w3-button w3-indigo";
+      btnEsp.className = "w3-bar-item w3-button w3-white";
+      document.getElementById("lblBtnNuevo").innerText = "Institución";
+    }
+    cargarDatosZona();
+  }
+
+  function filtrarRegistros() {
+    const q = document.getElementById("inputBusqueda").value.toLowerCase().trim();
+    const contenedor = document.getElementById("listaResultados");
+    contenedor.innerHTML = "";
+
+    const filtrados = estado.records.filter(rec => {
+      if (!q) return true;
+      return Object.values(rec).some(val => String(val).toLowerCase().includes(q));
+    });
+
+    document.getElementById("infoFiltro").innerText = `Mostrando ${filtrados.length} de ${estado.records.length} registros`;
+
+    if (filtrados.length === 0) {
+      contenedor.innerHTML = `
+        <div class="w3-padding w3-center w3-text-grey">
+          <p>No se encontraron coincidencias para "<b>${escapeHtml(q)}</b>".</p>
+          <button class="w3-button w3-small w3-teal w3-round" onclick="prepararNuevoRegistro(true)">
+            Crear "${escapeHtml(q)}" ahora
+          </button>
+        </div>`;
+      return;
+    }
+
+    filtrados.slice(0, 150).forEach(rec => {
+      const div = document.createElement("div");
+      div.className = "result-item w3-padding-small" + (String(rec.ID) === String(estado.selectedId) ? " active" : "");
+      div.onclick = () => seleccionarRegistro(rec);
+
+      let titulo = "";
+      let subtitulo = "";
+
+      if (estado.tipo === "Especialistas") {
+        const nom = rec["Nombre Completo"] || `${rec["Nombre"] || ""} ${rec["Apellidos"] || ""}`.trim();
+        titulo = nom || "(Sin nombre)";
+        subtitulo = `${rec["Especialidad"] || "Oftalmología"} • ${rec["Ciudad"] || ""}`;
+      } else {
+        titulo = rec["Institución"] || "(Sin nombre de institución)";
+        subtitulo = `${rec["Ciudad"] || ""} ${rec["Departamento"] ? "(" + rec["Departamento"] + ")" : ""}`;
+      }
+
+      const numSegs = estado.seguimientos.filter(s => 
+        String(s.ID_Contacto) === String(rec.ID) && s.Tipo_Contacto === estado.tipo
+      ).length;
+
+      div.innerHTML = `
+        <div class="w3-row">
+          <div class="w3-col s9">
+            <span class="badge-id">#${rec.ID}</span> <b>${escapeHtml(titulo)}</b>
+          </div>
+          <div class="w3-col s3 w3-right-align">
+            ${numSegs > 0 ? `<span class="w3-tag w3-tiny w3-blue w3-round">${numSegs} seg.</span>` : ""}
+          </div>
+        </div>
+        <div class="w3-small w3-text-grey w3-margin-top">${escapeHtml(subtitulo)}</div>
+      `;
+      contenedor.appendChild(div);
+    });
+  }
+
+  function renderizarCamposFormulario() {
+    const cont = document.getElementById("camposDinamicos");
+    cont.innerHTML = "";
+
+    estado.headers.forEach(header => {
+      if (header === "ID") return; // El consecutivo se maneja automático
+
+      const colDiv = document.createElement("div");
+      // Campos largos ocupan ancho completo, cortos mitad de ancho
+      const esAncho = ["Dirección", "Nombre Completo", "Saludo", "Institución", "WEB"].includes(header);
+      colDiv.className = esAncho ? "w3-col s12 w3-margin-bottom" : "w3-col m6 s12 w3-margin-bottom";
+
+      let inputHtml = "";
+      if (header === "Sexo") {
+        inputHtml = `
+          <select id="field_${header}" data-header="${header}" class="w3-select w3-border w3-round" onchange="autoCompletarEspecialista()">
+            <option value="">-- Seleccionar --</option>
+            <option value="M">M (Masculino)</option>
+            <option value="F">F (Femenino)</option>
+          </select>`;
+      } else if (["Nombre", "Apellidos"].includes(header)) {
+        inputHtml = `<input type="text" id="field_${header}" data-header="${header}" class="w3-input w3-border w3-round" oninput="autoCompletarEspecialista()">`;
+      } else {
+        inputHtml = `<input type="text" id="field_${header}" data-header="${header}" class="w3-input w3-border w3-round">`;
+      }
+
+      colDiv.innerHTML = `
+        <label class="w3-small w3-text-dark-grey"><b>${escapeHtml(header)}</b></label>
+        ${inputHtml}
+      `;
+      cont.appendChild(colDiv);
+    });
+  }
+
+  function autoCompletarEspecialista() {
+    if (estado.tipo !== "Especialistas") return;
+    const fNom = document.getElementById("field_Nombre");
+    const fApe = document.getElementById("field_Apellidos");
+    const fFull = document.getElementById("field_Nombre Completo");
+    const fSexo = document.getElementById("field_Sexo");
+    const fSaludo = document.getElementById("field_Saludo");
+
+    if (fNom && fApe && fFull) {
+      const full = `${fNom.value.trim()} ${fApe.value.trim()}`.trim();
+      fFull.value = full;
+      if (fSaludo && fSexo && !estado.selectedId) {
+        if (fSexo.value === "M" && fApe.value.trim()) {
+          fSaludo.value = `Estimado doctor ${fApe.value.trim()}:`;
+        } else if (fSexo.value === "F" && fNom.value.trim()) {
+          fSaludo.value = `Estimada doctora ${fNom.value.trim()}:`;
+        }
+      }
+    }
+  }
+
+  function prepararNuevoRegistro(usarTextoBusqueda = false) {
+    estado.selectedId = null;
+    document.getElementById("formContacto").reset();
+    document.getElementById("txtNuevoSeguimiento").value = "";
+    document.getElementById("tituloFormulario").innerText = `Nuevo ${estado.tipo === "Especialistas" ? "Especialista" : "Institución"}`;
+    const badge = document.getElementById("badgeModo");
+    badge.innerText = "MODO CREACIÓN";
+    badge.className = "w3-tag w3-teal w3-round";
+    document.getElementById("seccionHistorial").style.display = "none";
+
+    if (usarTextoBusqueda) {
+      const q = document.getElementById("inputBusqueda").value.trim();
+      if (estado.tipo === "Especialistas") {
+        const partes = q.split(" ");
+        if (document.getElementById("field_Nombre")) document.getElementById("field_Nombre").value = partes[0] || "";
+        if (document.getElementById("field_Apellidos")) document.getElementById("field_Apellidos").value = partes.slice(1).join(" ");
+        autoCompletarEspecialista();
+      } else {
+        if (document.getElementById("field_Institución")) document.getElementById("field_Institución").value = q;
+      }
+    }
+    filtrarRegistros();
+  }
+
+  function seleccionarRegistro(rec) {
+    estado.selectedId = rec.ID;
+    document.getElementById("txtNuevoSeguimiento").value = "";
+
+    estado.headers.forEach(header => {
+      if (header === "ID") return;
+      const el = document.getElementById(`field_${header}`);
+      if (el) el.value = rec[header] || "";
+    });
+
+    const nombreMostrar = estado.tipo === "Especialistas"
+      ? (rec["Nombre Completo"] || `${rec["Nombre"] || ""} ${rec["Apellidos"] || ""}`.trim())
+      : rec["Institución"];
+
+    document.getElementById("tituloFormulario").innerText = `#${rec.ID} - ${nombreMostrar}`;
+    const badge = document.getElementById("badgeModo");
+    badge.innerText = "EDITANDO #" + rec.ID;
+    badge.className = "w3-tag w3-orange w3-text-white w3-round";
+
+    renderizarHistorial(rec.ID);
+    filtrarRegistros();
+  }
+
+  function renderizarHistorial(idContacto) {
+    const sec = document.getElementById("seccionHistorial");
+    const lista = document.getElementById("listaSeguimientos");
+    sec.style.display = "block";
+    lista.innerHTML = "";
+
+    const segs = estado.seguimientos
+      .filter(s => String(s.ID_Contacto) === String(idContacto) && s.Tipo_Contacto === estado.tipo)
+      .reverse();
+
+    document.getElementById("countSeg").innerText = segs.length;
+
+    if (segs.length === 0) {
+      lista.innerHTML = `<p class="w3-small w3-text-grey">Aún no hay conversaciones o seguimientos registrados para este contacto.</p>`;
+      return;
+    }
+
+    segs.forEach(s => {
+      const item = document.createElement("div");
+      item.className = "seg-box";
+      item.innerHTML = `
+        <div class="w3-small w3-text-indigo">
+          <b>Seg. #${s.ID_Seguimiento}</b> • <i class="fa fa-calendar"></i> ${escapeHtml(s.Fecha_Hora)}
+        </div>
+        <div class="w3-margin-top" style="white-space: pre-wrap;">${escapeHtml(s.Registro)}</div>
+      `;
+      lista.appendChild(item);
+    });
+  }
+
+  async function guardarContacto(e) {
+    e.preventDefault();
+    const recordObj = {};
+    if (estado.selectedId) recordObj["ID"] = estado.selectedId;
+
+    estado.headers.forEach(header => {
+      if (header === "ID") return;
+      const el = document.getElementById(`field_${header}`);
+      recordObj[header] = el ? el.value.trim() : "";
+    });
+
+    const textoSeg = document.getElementById("txtNuevoSeguimiento").value.trim();
+
+    showLoader("Guardando registro en Google Sheets...");
+    try {
+      const res = await fetch(SCRIPT_URL, {
+        method: "POST",
+        body: JSON.stringify({
+          action: "saveRecord",
+          zona: estado.zona,
+          tipo: estado.tipo,
+          record: recordObj,
+          texto_seguimiento: textoSeg
+        })
+      });
+      const data = await res.json();
+      if (data.status === "ok") {
+        await cargarDatosZona();
+        const guardado = estado.records.find(r => String(r.ID) === String(data.id));
+        if (guardado) seleccionarRegistro(guardado);
+      } else {
+        alert("Error al guardar: " + data.message);
+      }
+    } catch (err) {
+      alert("Error de red: " + err.message);
+    } finally {
+      hideLoader();
+    }
+  }
+
+  async function guardarSoloSeguimiento() {
+    if (!estado.selectedId) return;
+    const textoSeg = document.getElementById("txtNuevoSeguimiento").value.trim();
+    if (!textoSeg) {
+      alert("Escribe primero el texto del seguimiento.");
+      return;
+    }
+
+    showLoader("Registrando seguimiento...");
+    try {
+      const res = await fetch(SCRIPT_URL, {
+        method: "POST",
+        body: JSON.stringify({
+          action: "addSeguimiento",
+          zona: estado.zona,
+          tipo: estado.tipo,
+          id_contacto: estado.selectedId,
+          texto_seguimiento: textoSeg
+        })
+      });
+      const data = await res.json();
+      if (data.status === "ok") {
+        document.getElementById("txtNuevoSeguimiento").value = "";
+        estado.seguimientos.push(data.seguimiento);
+        renderizarHistorial(estado.selectedId);
+        filtrarRegistros();
+      } else {
+        alert("Error: " + data.message);
+      }
+    } catch (err) {
+      alert("Error de red: " + err.message);
+    } finally {
+      hideLoader();
+    }
+  }
+
+  function escapeHtml(str) {
+    if (!str) return "";
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+</script>
+</body>
+</html>
