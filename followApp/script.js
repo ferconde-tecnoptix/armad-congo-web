@@ -1,4 +1,4 @@
-const JS_VERSION = "2.4.0";
+<selection-tag>const JS_VERSION = "2.4.1";
 const appFollowApp = 'https://script.google.com/macros/s/AKfycbxpiAuw_K8GgqkL7aNJyEO2feUfKT4ArMuARtHLwB_g4md18i1ucEwKt8g6khCKE2mRKw/exec';
 
 // Índices y Estructuras de Hojas
@@ -234,18 +234,26 @@ function AtenderTarea(ind) {
         tabla.innerHTML = "";
         for (let i = 0; i < datosContacto.length; i++) {
             let d = datosContacto[i];
-            if (!d || Number(getVal(d, 'ind', 'Ind')) === 0) continue;
-            if (Number(getVal(d, 'indContacto', 'IndContacto', 'indcontacto')) === indContacto) {
+            if (!d) continue;
+            let vals = Object.values(d);
+            let indD = Number(getVal(d, 'ind', 'Ind') || vals[0] || 0);
+            if (indD === 0) continue;
+
+            let idC = Number(getVal(d, 'indContacto', 'IndContacto', 'indcontacto', 'contacto', 'Contacto', 'idContacto') || vals[1] || -1);
+            if (idC === indContacto) {
+                let tipo = getVal(d, 'tipoDato', 'TipoDato', 'tipodato', 'tipo', 'Tipo', 'nombreDato', 'NombreDato') || (vals[2] !== undefined ? String(vals[2]) : "");
+                let valor = getVal(d, 'dato', 'Dato', 'valor', 'Valor') || (vals[3] !== undefined ? String(vals[3]) : "");
+
                 let fila = document.createElement("tr");
                 let celda1 = document.createElement("td");
                 celda1.style.wordBreak = "break-word";
-                celda1.innerHTML = getVal(d, 'tipoDato', 'TipoDato', 'tipodato', 'tipo');
+                celda1.innerText = tipo;
 
                 let celda2 = document.createElement("td");
                 celda2.style.wordBreak = "break-all";
                 celda2.style.overflowWrap = "anywhere";
                 celda2.style.maxWidth = "0";
-                celda2.innerHTML = getVal(d, 'dato', 'Dato', 'valor');
+                celda2.innerText = valor;
 
                 fila.appendChild(celda1);
                 fila.appendChild(celda2);
@@ -756,13 +764,14 @@ function ListarDatosContacto(indContacto) {
     for (let i = 0; i < datosContacto.length; i++) {
         let d = datosContacto[i];
         if (!d) continue;
-        let indD = Number(getVal(d, 'ind', 'Ind'));
+        let vals = Object.values(d);
+        let indD = Number(getVal(d, 'ind', 'Ind') || vals[0] || 0);
         if (indD === 0) continue;
 
-        let idC = Number(getVal(d, 'indContacto', 'IndContacto', 'indcontacto'));
+        let idC = Number(getVal(d, 'indContacto', 'IndContacto', 'indcontacto', 'contacto', 'Contacto', 'idContacto') || vals[1] || -1);
         if (idC === Number(indContacto)) {
-            let tipo = getVal(d, 'tipoDato', 'TipoDato', 'tipodato', 'tipo');
-            let valor = getVal(d, 'dato', 'Dato', 'valor');
+            let tipo = getVal(d, 'tipoDato', 'TipoDato', 'tipodato', 'tipo', 'Tipo', 'nombreDato', 'NombreDato') || (vals[2] !== undefined ? String(vals[2]) : "");
+            let valor = getVal(d, 'dato', 'Dato', 'valor', 'Valor') || (vals[3] !== undefined ? String(vals[3]) : "");
 
             let tr = document.createElement("tr");
             
@@ -1113,8 +1122,9 @@ function EditarProveedor(ind) {
         if (boton) {
             boton.style.display = esConsulta ? "none" : "block";
             boton.innerHTML = "Editar";
-            boton.onclick = () => HabilitarProveedor(ind);
+            boton.onclick = () => HabilitarContacto(ind);
         }
+        AbrirPanel('datos');
     } else {
         if (esConsulta) return;
         for (let i = 0; i < controles.length; i++) {
