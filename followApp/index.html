@@ -159,7 +159,7 @@
 			}
 		</style>
 	</head>
-	<body>
+	<body data-html-version="2.4.0">
 		<div id="loader" class="loading-overlay">
 			<i class="fa fa-spinner w3-spin w3-jumbo w3-text-teal"></i>
 			<p id="textoLoader" class="w3-large w3-margin-top w3-text-teal">Procesando...</p>
@@ -185,7 +185,7 @@
 					<button type="submit" class="w3-button w3-teal w3-block w3-round-large w3-margin-top w3-medium"><i class="fa fa-sign-in"></i> Ingresar al Sistema</button>
 				</form>
 				<div class="w3-container w3-light-grey w3-padding w3-center w3-tiny w3-text-grey">
-					Tecnoptix S.A.S. • Control de Acceso Seguro
+					Tecnoptix S.A.S. • <span id="loginVersionInfo">HTML: v2.4.0 | JS: Cargando...</span>
 				</div>
 			</div>
 		</div>
@@ -193,7 +193,7 @@
 		<div class="main-wrapper">
 			<header class="w3-container w3-theme-d4 w3-padding-0">
 				<div class="w3-left">
-					<span class="w3-white" style="padding:25px"><img src="images/logo_empresa.png" height="45px" alt="Logo"></span>
+					<span class="w3-white" style="padding:25px"><img src="images/logo_empresa.png" height="45px" alt="Logo" onerror="this.style.display='none'"></span>
 					<span class="w3-large w3-hide-small" style="padding:20px"><b>Follow</b>App Sistema de Gestión y Órdenes</span>
 				</div>
 				<div class="w3-right w3-padding-16 w3-margin-right" id="badgeUsuario" style="display:none;">
@@ -273,7 +273,7 @@
 					</div>
 				</div>
 
-				<div class="w3-container w3-theme-d2 seccion" id="empresas">
+				<div class="w3-container w3-theme-d2 seccion" id="empresas" style="display:none;">
 					<div class="w3-container">
 						<div class="w3-row w3-margin-bottom w3-padding-16">
 							<div class="w3-col s8">
@@ -338,7 +338,7 @@
 					</div>
 				</div>
 
-				<div class="w3-container w3-theme-d2 seccion" id="contactos">
+				<div class="w3-container w3-theme-d2 seccion" id="contactos" style="display:none;">
 					<div class="w3-container">
 						<div class="w3-row w3-margin-bottom w3-padding-16">
 							<div class="w3-col s8">
@@ -396,7 +396,7 @@
 					</div>
 				</div>
 
-				<div class="w3-container w3-theme-d2 seccion" id="proveedores">
+				<div class="w3-container w3-theme-d2 seccion" id="proveedores" style="display:none;">
 					<div class="w3-container">
 						<div class="w3-row w3-margin-bottom w3-padding-16">
 							<div class="w3-col s8">
@@ -461,7 +461,7 @@
 					</div>
 				</div>
 
-				<div class="w3-container w3-theme-d2 seccion" id="ordenes">
+				<div class="w3-container w3-theme-d2 seccion" id="ordenes" style="display:none;">
 					<div class="w3-container">
 						<div class="w3-row w3-margin-bottom w3-padding-16">
 							<div class="w3-col s8">
@@ -528,7 +528,7 @@
 				</div>
 
 				<!-- MODULO USUARIOS (SOLO ADMINISTRADOR) -->
-				<div class="w3-container w3-theme-d2 seccion" id="usuarios">
+				<div class="w3-container w3-theme-d2 seccion" id="usuarios" style="display:none;">
 					<div class="w3-container">
 						<div class="w3-row w3-margin-bottom w3-padding-16">
 							<div class="w3-col s8">
@@ -1217,9 +1217,12 @@
 					<div class="w3-third w3-center">
 						<p class="w3-small">Soporte: <a href="mailto:desarrollo@tecnoptix.com">desarrollo@tecnoptix.com</a></p>
 					</div>
+					<div class="w3-third w3-right-align">
+						<p class="w3-small" id="footerVersionInfo">HTML: v2.4.0 | JS: Cargando...</p>
+					</div>
 				</div>
 			</footer>
 		</div>
-		<script type="text/javascript" src="./script.js"></script>
+		<script type="text/javascript" src="./script.js?v=2.4.0"></script>
 	</body>
 </html>
