@@ -1,4 +1,4 @@
-const JS_VERSION = "2.4.1";
+const JS_VERSION = "2.5.0";
 const appFollowApp = 'https://script.google.com/macros/s/AKfycbxpiAuw_K8GgqkL7aNJyEO2feUfKT4ArMuARtHLwB_g4md18i1ucEwKt8g6khCKE2mRKw/exec';
 
 // Índices y Estructuras de Hojas
@@ -21,12 +21,14 @@ var proveedores = [], listasPrecios = [], productosLista = [], ordenesCompra = [
 var itemsPOActual = [];
 var usuarioSesion = null;
 
+// Constantes de acciones API
 const CARGAR_INFO = 0;
 const ESCRIBIR_REGISTRO = 1;
 const ESCRIBE_CONTACTO = 2;
 const GUARDAR_ORDEN_COMPLETA = 3;
 const LOGIN_USUARIO = 4;
 const GUARDAR_USUARIO = 5;
+const REPROGRAMAR_TAREAS_MASIVO = 6;
 
 var ventanaEmpresa = {};
 var ventanaContacto = {};
@@ -186,12 +188,16 @@ function AplicarSesion() {
 }
 
 function AplicarPermisosUI() {
-    let esConsulta = (usuarioSesion && usuarioSesion.rol === "Consulta");
-    let btnsCrear = ["btnNuevaEmpresa", "btnNuevoContacto", "btnNuevoProveedor", "btnNuevaOrden"];
-    
-    btnsCrear.forEach(id => {
+    let esLectura = EsSoloLectura();
+    let esAdmin = EsAdministrador();
+
+    let btnUsuarios = document.getElementById("busuarios");
+    if (btnUsuarios) btnUsuarios.style.display = esAdmin ? "inline-block" : "none";
+
+    let botonesCrear = ["btnNuevaEmpresa", "btnNuevoContacto", "btnNuevoProveedor", "btnNuevaOrden", "barraReprogramacionMasiva"];
+    botonesCrear.forEach(id => {
         let el = document.getElementById(id);
-        if (el) el.style.display = esConsulta ? "none" : "inline-block";
+        if (el) el.style.display = esLectura ? "none" : (id === "barraReprogramacionMasiva" ? "flex" : "inline-block");
     });
 }
 
@@ -318,65 +324,196 @@ function DiasRestantes(fechaStr) {
     return Math.ceil(diffMs / (1000 * 60 * 60 * 24));
 }
 
+// Renderizado de tabla y canvas de Tareas en Inicio con selección múltiple
 function renderizarInterfaz() {
-    const canvas = document.getElementById('canvasTareas');
-    const lista = document.getElementById('i_listaTareas');
-    if (!canvas || !lista) return;
+    let contenedorLista = document.getElementById("i_listaTareas");
+    let canvas = document.getElementById("canvasTareas");
+    if (!contenedorLista || !canvas) return;
+
+    contenedorLista.innerHTML = "";
     canvas.innerHTML = "";
-    lista.innerHTML = "";
 
-    if (!Array.isArray(tareas)) return;
+    let chkAll = document.getElementById("chkSeleccionarTodasTareas");
+    if (chkAll) chkAll.checked = false;
 
-    for (let i = 1; i < tareas.length; i++) {
-        let tarea = tareas[i];
-        let ind = Number(getVal(tarea, 'ind'));
-        if (ind !== 0 && FiltroInicioPrioridad(tarea) && FiltroInicioEstado(tarea) && FiltroInicioUrgencia(tarea)) {
-            let prio = parseInt(getVal(tarea, 'prioridad'));
-            if (isNaN(prio) || prio < 0) prio = 0;
-            if (prio > 3) prio = 3;
+    let fMax = document.getElementById("p_maxima")?.checked;
+    let fAlt = document.getElementById("p_alta")?.checked;
+    let fMed = document.getElementById("p_media")?.checked;
+    let fBaj = document.getElementById("p_baja")?.checked;
 
-            let fechaEjec = FechaEnInput(getVal(tarea, 'fechaEjecucion'));
-            let urgencia = calcularUrgencia(fechaEjec);
-            let diasRest = DiasRestantes(fechaEjec);
-            let textoDias = diasRest < 0 ? `Vencida hace ${Math.abs(diasRest)} días` : (diasRest === 0 ? "Vence Hoy" : `Quedan ${diasRest} días`);
+    let eNoIni = document.getElementById("e_noIniciada")?.checked;
+    let eIni = document.getElementById("e_iniciada")?.checked;
+    let eTer = document.getElementById("e_terminada")?.checked;
+    let eSus = document.getElementById("e_suspendida")?.checked;
+    let eCan = document.getElementById("e_cancelada")?.checked;
 
-            let posX = 5 + (urgencia * 0.85);
-            let posY = 8 + (prio * 26);
+    let filtroUrg = document.getElementById("filtroUrgencia")?.value || "cualquierMomento";
+    let esLectura = EsSoloLectura();
 
-            const punto = document.createElement("div");
-            punto.className = "w3-circle w3-card-2";
-            punto.style.position = "absolute";
-            punto.style.width = "18px";
-            punto.style.height = "18px";
-            punto.style.left = `${posX}%`;
-            punto.style.bottom = `${posY}%`;
-            punto.style.transform = "translate(-50%, 50%)";
-            punto.style.cursor = "pointer";
-            punto.style.zIndex = "10";
-            punto.style.border = "2px solid #ffffff";
-            
-            const colores = ["w3-blue", "w3-green", "w3-orange", "w3-red"];
-            punto.classList.add(colores[prio] || "w3-grey");
-            
-            punto.title = `[${prioridades[prio]}] ${getVal(tarea, 'descripcion')} (${textoDias})`;
-            punto.onclick = () => AtenderTarea(ind);
-            canvas.appendChild(punto);
+    let htmlTabla = `
+        <table class="w3-table-all w3-hoverable w3-small">
+            <thead>
+                <tr class="w3-teal">
+                    ${!esLectura ? '<th style="width:32px;" class="w3-center">Sel.</th>' : ''}
+                    <th>Contacto / Empresa</th>
+                    <th>Descripción Tarea</th>
+                    <th>Fecha</th>
+                    <th>Prioridad</th>
+                    <th>Estado</th>
+                    <th class="w3-center">Acción</th>
+                </tr>
+            </thead>
+            <tbody>
+    `;
 
-            const item = document.createElement("div");
-            item.className = "w3-container w3-border-bottom w3-padding-small w3-hover-light-grey";
-            item.innerHTML = `
-                <div class="w3-row w3-small">
-                    <div class="w3-col s2"><span class="w3-badge ${colores[prio]}">${prioridades[prio]}</span></div>
-                    <div class="w3-col s7">
-                        <b>${getVal(tarea, 'descripcion')}</b><br>
-                        <small class="w3-text-grey">Estado: ${getVal(tarea, 'estado')} | Urgencia: ${urgencia}% (${textoDias})</small>
-                    </div>
-                    <div class="w3-col s3 w3-right-align"><button class="w3-button w3-tiny w3-round w3-teal" onclick="AtenderTarea(${ind});">Atender</button></div>
-                </div>`;
-            lista.appendChild(item);
+    let hayTareas = false;
+
+    for (let i = 0; i < tareasGlobal.length; i++) {
+        let t = tareasGlobal[i];
+        let indT = Number(getVal(t, 'ind', 'Ind'));
+        if (!indT || indT === 0) continue;
+
+        let prio = Number(getVal(t, 'prioridad', 'Prioridad') || 0);
+        if (isNaN(prio) || prio < 0) prio = 0;
+        if (prio > 3) prio = 3;
+
+        let est = String(getVal(t, 'estado', 'Estado') || "No iniciada");
+        let fechaEj = String(getVal(t, 'fechaEjecucion', 'FechaEjecucion') || "");
+        let desc = String(getVal(t, 'descripcion', 'Descripcion') || "");
+        let indCont = Number(getVal(t, 'indContacto', 'IndContacto') || 0);
+
+        if (prio === 3 && !fMax) continue;
+        if (prio === 2 && !fAlt) continue;
+        if (prio === 1 && !fMed) continue;
+        if (prio === 0 && !fBaj) continue;
+
+        if (est === "No iniciada" && !eNoIni) continue;
+        if (est === "Iniciada" && !eIni) continue;
+        if (est === "Terminada" && !eTer) continue;
+        if (est === "Suspendida" && !eSus) continue;
+        if (est === "Cancelada" && !eCan) continue;
+
+        let dias = DiasRestantes(fechaEj);
+        if (filtroUrg === "unDia" && dias > 1) continue;
+        if (filtroUrg === "unaSemana" && dias > 7) continue;
+        if (filtroUrg === "unaQuincena" && dias > 15) continue;
+        if (filtroUrg === "unMes" && dias > 30) continue;
+
+        hayTareas = true;
+
+        let contacto = contactosGlobal.find(c => Number(getVal(c, 'ind', 'Ind')) === indCont);
+        let nombreContacto = contacto ? `${getVal(contacto, 'nombre', 'Nombre')} ${getVal(contacto, 'apellido', 'Apellido')}` : "Sin contacto";
+        let indEmp = contacto ? Number(getVal(contacto, 'indEmpresa', 'IndEmpresa') || 0) : 0;
+        let empresa = empresasGlobal.find(e => Number(getVal(e, 'ind', 'Ind')) === indEmp);
+        let nombreEmpresa = empresa ? getVal(empresa, 'nombre', 'Nombre') : "";
+
+        let etiquetasPrio = ["Baja", "Media", "Alta", "Máxima"];
+        let coloresPrio = ["#2196F3", "#4CAF50", "#FF9800", "#F44336"];
+
+        let urgenciaPct = calcularUrgencia(fechaEj);
+        let prioridadPct = ((prio + 0.5) / 4) * 100;
+
+        let posX = Math.max(5, Math.min(90, urgenciaPct));
+        let posY = Math.max(5, Math.min(90, prioridadPct));
+
+        let punto = document.createElement("div");
+        punto.style.position = "absolute";
+        punto.style.left = posX + "%";
+        punto.style.bottom = posY + "%";
+        punto.style.transform = "translate(-50%, 50%)";
+        punto.style.width = "14px";
+        punto.style.height = "14px";
+        punto.style.borderRadius = "50%";
+        punto.style.backgroundColor = coloresPrio[prio];
+        punto.style.border = "2px solid #fff";
+        punto.style.boxShadow = "0 1px 4px rgba(0,0,0,0.5)";
+        punto.style.cursor = "pointer";
+        punto.style.zIndex = "2";
+        punto.title = `${nombreContacto} - ${desc} (Vence: ${fechaEj || 'Sin fecha'} | ${dias < 0 ? 'Vencida hace ' + Math.abs(dias) + 'd' : 'En ' + dias + 'd'})`;
+        punto.onclick = () => AtenderTarea(indT);
+        canvas.appendChild(punto);
+
+        htmlTabla += `
+            <tr>
+                ${!esLectura ? `<td class="w3-center"><input type="checkbox" class="w3-check chk-tarea-masiva" value="${indT}" onclick="ActualizarContadorTareasSeleccionadas()"></td>` : ''}
+                <td><b>${nombreContacto}</b><br><span class="w3-tiny w3-text-grey">${nombreEmpresa}</span></td>
+                <td>${desc}</td>
+                <td style="white-space:nowrap;">${fechaEj}</td>
+                <td><span class="w3-tag w3-round" style="background-color:${coloresPrio[prio]}">${etiquetasPrio[prio]}</span></td>
+                <td>${est}</td>
+                <td class="w3-center">
+                    <button class="w3-button w3-tiny w3-teal w3-round" onclick="AtenderTarea(${indT})">
+                        ${esLectura ? 'Ver' : 'Atender'}
+                    </button>
+                </td>
+            </tr>
+        `;
+    }
+
+    htmlTabla += `</tbody></table>`;
+    if (!hayTareas) {
+        contenedorLista.innerHTML = `<div class="w3-panel w3-pale-yellow w3-border w3-round w3-padding">No hay tareas pendientes con los filtros seleccionados.</div>`;
+    } else {
+        contenedorLista.innerHTML = htmlTabla;
+    }
+    ActualizarContadorTareasSeleccionadas();
+}
+
+function ToggleSeleccionarTodasTareas(marcar) {
+    let checkboxes = document.querySelectorAll(".chk-tarea-masiva");
+    checkboxes.forEach(cb => cb.checked = marcar);
+    ActualizarContadorTareasSeleccionadas();
+}
+
+function ActualizarContadorTareasSeleccionadas() {
+    let seleccionados = document.querySelectorAll(".chk-tarea-masiva:checked").length;
+    let lbl = document.getElementById("lblContadorTareasSel");
+    if (lbl) lbl.innerText = seleccionados;
+}
+
+async function ReprogramarTareasSeleccionadas() {
+    if (EsSoloLectura()) return;
+
+    let checkboxes = document.querySelectorAll(".chk-tarea-masiva:checked");
+    if (checkboxes.length === 0) {
+        showToast("Selecciona al menos una tarea para correr la fecha.", "error");
+        return;
+    }
+
+    let nuevaFecha = document.getElementById("fechaReprogramacionMasiva")?.value;
+    if (!nuevaFecha) {
+        showToast("Selecciona la nueva fecha destino.", "error");
+        return;
+    }
+
+    let indices = Array.from(checkboxes).map(cb => Number(cb.value));
+
+    mostrarLoader(`Reprogramando ${indices.length} tarea(s)...`);
+    try {
+        const res = await fetch(appFollowApp, {
+            method: "POST",
+            body: JSON.stringify({
+                accion: REPROGRAMAR_TAREAS_MASIVO,
+                indices: indices,
+                nuevaFecha: nuevaFecha
+            })
+        });
+        const data = await res.json();
+        if (data.status === "OK") {
+            tareasGlobal = data.tareas || tareasGlobal;
+            renderizarInterfaz();
+            showToast(`${indices.length} tarea(s) movidas al ${nuevaFecha}.`, "success");
+        } else {
+            showToast(data.message || "Error al reprogramar tareas.", "error");
         }
+    } catch (e) {
+        console.error(e);
+        showToast("Error de red al reprogramar tareas.", "error");
+    } finally {
+        ocultarLoader();
     }
 }
+
 
 function FiltraNombreEmpresa(emp) {
     let f = document.getElementById("filtroNombreEmpresa");
@@ -636,54 +773,71 @@ function AgregarContacto() {
 }
 
 function EditarContacto(ind) {
-    ventanaContacto.ind = ind;
-    CargarEmpresas(document.getElementById("c_empresa"));
+    contactoActualInd = ind;
     CerrarPanel();
 
-    let controles = document.getElementsByClassName("modalContacto");
-    let controlesPanel = document.getElementsByClassName("c_controlPanel");
-    let boton = document.getElementById("guardarContacto");
-    let esConsulta = (usuarioSesion && usuarioSesion.rol === "Consulta");
-
-    LimpiaDatosContacto();
-    ListarDatosContacto(ind);
-    LimpiaSeguimiento();
-    ListarSeguimiento(ind);
-    LimpiaTareas();
-    ListarTareas(ind);
-
-    document.getElementById("c_esEmpresa").checked = false;
-
-    if (ind !== -1) {
-        let c = Array.isArray(contactos) ? contactos.find(item => Number(getVal(item, 'ind')) === Number(ind)) : null;
-        if (c) {
-            document.getElementById("c_nombre").value = getVal(c, 'nombre');
-            document.getElementById("c_apellido").value = getVal(c, 'apellido');
-            document.getElementById("c_cargo").value = getVal(c, 'cargo');
-            document.getElementById("c_empresa").value = getVal(c, 'indEmpresa');
+    let selEmp = document.getElementById("c_empresa");
+    selEmp.innerHTML = `<option value="-1">-- Independiente / Sin Empresa --</option>`;
+    empresasGlobal.forEach(e => {
+        let idE = Number(getVal(e, 'ind', 'Ind'));
+        if (idE > 0) {
+            let opt = document.createElement("option");
+            opt.value = idE;
+            opt.text = getVal(e, 'nombre', 'Nombre');
+            selEmp.appendChild(opt);
         }
-        for (let i = 0; i < controles.length; i++) controles[i].disabled = true;
-        for (let i = 0; i < controlesPanel.length; i++) controlesPanel[i].disabled = false;
-        if (boton) {
-            boton.style.display = esConsulta ? "none" : "block";
-            boton.innerHTML = "Editar";
-            boton.onclick = () => HabilitarContacto(ind);
-        }
+    });
+
+    let esLectura = EsSoloLectura();
+    document.querySelectorAll(".modalContacto").forEach(el => el.disabled = esLectura);
+    let btnGuardar = document.getElementById("guardarContacto");
+    if (btnGuardar) btnGuardar.style.display = esLectura ? "none" : "block";
+
+    if (ind === -1) {
+        document.getElementById("tituloModalContacto").innerText = "Nuevo Contacto";
+        document.getElementById("c_nombre").value = "";
+        document.getElementById("c_apellido").value = "";
+        document.getElementById("c_cargo").value = "";
+        document.getElementById("c_esEmpresa").checked = false;
+        selEmp.value = "-1";
+        selEmp.disabled = esLectura;
+        document.getElementById("controlPanel").style.display = "none";
     } else {
-        if (esConsulta) return;
-        for (let i = 0; i < controles.length; i++) {
-            controles[i].value = "";
-            controles[i].disabled = false;
-        }
-        for (let i = 0; i < controlesPanel.length; i++) controlesPanel[i].disabled = true;
-        document.getElementById("c_empresa").value = -1;
-        if (boton) {
-            boton.style.display = "block";
-            boton.innerHTML = "Guardar";
-            boton.onclick = () => GuardarContacto(-1);
-        }
+        let c = contactosGlobal.find(x => Number(getVal(x, 'ind', 'Ind')) === Number(ind));
+        if (!c) return;
+        document.getElementById("tituloModalContacto").innerText = esLectura ? "Detalle del Contacto" : "Editar Contacto";
+        document.getElementById("c_nombre").value = getVal(c, 'nombre', 'Nombre');
+        document.getElementById("c_apellido").value = getVal(c, 'apellido', 'Apellido');
+        document.getElementById("c_cargo").value = getVal(c, 'cargo', 'Cargo');
+        let idEmp = Number(getVal(c, 'indEmpresa', 'IndEmpresa') || -1);
+        document.getElementById("c_esEmpresa").checked = (idEmp === -1);
+        selEmp.value = idEmp;
+        selEmp.disabled = esLectura || (idEmp === -1);
+        document.getElementById("controlPanel").style.display = "block";
+        AbrirPanel('datos');
     }
+
+    ActualizarBotonVerEmpresa();
     document.getElementById("modalContacto").style.display = "block";
+}
+
+function ActualizarBotonVerEmpresa() {
+    let selEmp = document.getElementById("c_empresa");
+    let btn = document.getElementById("btnAbrirEmpresaDesdeContacto");
+    if (!selEmp || !btn) return;
+    let idEmp = Number(selEmp.value);
+    btn.style.display = (idEmp > 0) ? "inline-block" : "none";
+}
+
+function AbrirEmpresaDesdeContacto() {
+    let selEmp = document.getElementById("c_empresa");
+    if (!selEmp) return;
+    let idEmp = Number(selEmp.value);
+    if (idEmp > 0) {
+        EditarEmpresa(idEmp);
+    } else {
+        showToast("Este contacto no tiene una empresa asociada.", "info");
+    }
 }
 
 function HabilitarContacto(ind) {
@@ -2090,7 +2244,7 @@ function ActualizarTarea() {
 }
 
 function MostrarVersiones() {
-    let htmlVer = document.body ? (document.body.getAttribute("data-html-version") || "2.4.0") : "2.4.0";
+    let htmlVer = document.body ? (document.body.getAttribute("data-html-version") || "2.5.0") : "2.5.0";
     let textoVersion = "HTML: v" + htmlVer + " | JS: v" + JS_VERSION;
     let footerEl = document.getElementById("footerVersionInfo");
     let loginEl = document.getElementById("loginVersionInfo");
