@@ -1,3 +1,4 @@
+const JS_VERSION = "2.4.0";
 const appFollowApp = 'https://script.google.com/macros/s/AKfycbxpiAuw_K8GgqkL7aNJyEO2feUfKT4ArMuARtHLwB_g4md18i1ucEwKt8g6khCKE2mRKw/exec';
 
 // Índices y Estructuras de Hojas
@@ -243,7 +244,7 @@ function AtenderTarea(ind) {
                 let celda2 = document.createElement("td");
                 celda2.style.wordBreak = "break-all";
                 celda2.style.overflowWrap = "anywhere";
-                celda2.style.maxWidth = "0"; // Permite que table-layout:fixed respete el ancho de celda
+                celda2.style.maxWidth = "0";
                 celda2.innerHTML = getVal(d, 'dato', 'Dato', 'valor');
 
                 fila.appendChild(celda1);
@@ -331,7 +332,6 @@ function renderizarInterfaz() {
             let diasRest = DiasRestantes(fechaEjec);
             let textoDias = diasRest < 0 ? `Vencida hace ${Math.abs(diasRest)} días` : (diasRest === 0 ? "Vence Hoy" : `Quedan ${diasRest} días`);
 
-            // Mapeo seguro de coordenadas para evitar que los puntos salgan del borde (5% a 90%)
             let posX = 5 + (urgencia * 0.85);
             let posY = 8 + (prio * 26);
 
@@ -2079,7 +2079,17 @@ function ActualizarTarea() {
         });
 }
 
+function MostrarVersiones() {
+    const htmlVer = document.body.getAttribute("data-html-version") || "N/A";
+    const texto = `HTML: v${htmlVer} | JS: v${JS_VERSION}`;
+    const elFooter = document.getElementById("footerVersionInfo");
+    const elLogin = document.getElementById("loginVersionInfo");
+    if (elFooter) elFooter.innerText = texto;
+    if (elLogin) elLogin.innerText = texto;
+}
+
 function AlInicio() {
+    MostrarVersiones();
     let saved = sessionStorage.getItem("followapp_session");
     if (saved) {
         try {
