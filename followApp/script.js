@@ -2090,12 +2090,18 @@ function ActualizarTarea() {
 }
 
 function MostrarVersiones() {
-    const htmlVer = document.body.getAttribute("data-html-version") || "N/A";
-    const texto = `HTML: v${htmlVer} | JS: v${JS_VERSION}`;
-    const elFooter = document.getElementById("footerVersionInfo");
-    const elLogin = document.getElementById("loginVersionInfo");
-    if (elFooter) elFooter.innerText = texto;
-    if (elLogin) elLogin.innerText = texto;
+    let htmlVer = document.body ? (document.body.getAttribute("data-html-version") || "2.4.0") : "2.4.0";
+    let textoVersion = "HTML: v" + htmlVer + " | JS: v" + JS_VERSION;
+    let footerEl = document.getElementById("footerVersionInfo");
+    let loginEl = document.getElementById("loginVersionInfo");
+    if (footerEl) footerEl.innerText = textoVersion;
+    if (loginEl) loginEl.innerText = textoVersion;
+}
+
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", MostrarVersiones);
+} else {
+    MostrarVersiones();
 }
 
 function AlInicio() {
