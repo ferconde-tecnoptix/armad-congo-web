@@ -1,22 +1,18 @@
 <!DOCTYPE html>
-<html lang="es">
+<html>
 	<head>
 		<meta charset="UTF-8">
 		<meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0">
-		<title>FollowApp - Sistema de Gestión y Cotizaciones</title>
-		
-		<!-- External Stylesheets (W3.CSS, Theme Teal, FontAwesome) -->
 		<link rel="stylesheet" href="https://www.w3schools.com/w3css/4/w3.css">
 		<link rel="stylesheet" href="https://www.w3schools.com/lib/w3-theme-teal.css">
+		<title>FollowApp - Sistema de Gestión</title>
 		<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
-		
 		<style>
 			html, body {
 				height: 100%;
 				margin: 0;
 				overflow: hidden;
-				font-family: Arial, Helvetica, sans-serif;
 			}
 
 			.main-wrapper {
@@ -27,63 +23,15 @@
 
 			.content-area {
 				flex: 1; 
-				display: flex;
-				flex-direction: column;
-				overflow: hidden;
-			}
-
-			.seccion {
-				flex: 1;
-				display: flex;
-				flex-direction: column;
-				overflow: hidden;
-				min-height: 0;
-				padding: 10px 16px;
-			}
-
-			#inicio.seccion {
-				display: block;
 				overflow-y: auto;
-			}
-
-			.table-scroll-container {
-				flex: 1;
-				overflow-y: auto;
-				min-height: 0;
-				position: relative;
-				border-radius: 6px;
-			}
-
-			.table-scroll-container table {
-				border-collapse: separate;
-				border-spacing: 0;
-			}
-
-			.table-scroll-container table thead tr:first-child th {
-				position: sticky;
-				top: 0;
-				z-index: 12;
-				background-color: #008080 !important;
-				color: white !important;
-				box-shadow: 0 1px 2px rgba(0,0,0,0.1);
-			}
-
-			.table-scroll-container table thead tr:nth-child(2) td {
-				position: sticky;
-				top: 36px;
-				z-index: 11;
-				background-color: #f1f1f1 !important;
-				box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+				-webkit-overflow-scrolling: touch;
 			}
 
 			.logo-header { height: 45px; width: auto; vertical-align: middle; margin-right: 15px; }
         
+			.w3-modal { z-index: 9000 !important; }
 			.w3-modal-content { border-radius: 8px; overflow: hidden; }
 			
-			.w3-modal { 
-				z-index: 9000 !important; 
-			}
-
 			.loading-overlay { 
 				display: none; 
 				position: fixed; 
@@ -117,7 +65,7 @@
 				color: #f44336;
 			}
 
-			/* Panel lateral y tarjetas de historial */
+			/* Ajuste de paneles laterales e Historial / Tareas */
 			#contenidoPanel, #contenidoPanelContactos {
 				white-space: normal !important;
 			}
@@ -139,7 +87,7 @@
 				white-space: normal;
 			}
 
-			/* Notification System */
+			/* Toast Notification System */
 			#toastContainer {
 				position: fixed;
 				top: 20px;
@@ -172,7 +120,6 @@
 				to { opacity: 1; transform: translateY(0); }
 			}
 
-			/* Reglas de impresión en papel/PDF */
 			@media print {
 				@page {
 					size: letter;
@@ -182,14 +129,10 @@
 					background: #fff !important;
 					margin: 0 !important;
 					padding: 0 !important;
-					-webkit-print-color-adjust: exact !important;
-					print-color-adjust: exact !important;
 				}
 				body * { visibility: hidden; }
-				#modalImpresionPO, #modalImpresionPO *,
-				#modalImpresionProforma, #modalImpresionProforma * { visibility: visible; }
-				
-				#modalImpresionPO, #modalImpresionProforma {
+				#modalImpresionPO, #modalImpresionPO * { visibility: visible; }
+				#modalImpresionPO {
 					position: absolute !important;
 					left: 0 !important;
 					top: 0 !important;
@@ -199,8 +142,7 @@
 					background: white !important;
 					box-shadow: none !important;
 				}
-				
-				.w3-modal-content {
+				#modalImpresionPO .w3-modal-content {
 					max-width: 100% !important;
 					width: 100% !important;
 					margin: 0 !important;
@@ -209,23 +151,11 @@
 					border: none !important;
 					border-radius: 0 !important;
 				}
+				#areaImpresionPO {
+					padding: 0 !important;
+					width: 100% !important;
+				}
 				.w3-hide-print { display: none !important; }
-
-				/* Repetir encabezado de tabla en cada página y evitar cortes en filas */
-				thead {
-					display: table-header-group;
-				}
-				tfoot {
-					display: table-footer-group;
-				}
-				tr {
-					page-break-inside: avoid !important;
-					break-inside: avoid !important;
-				}
-				.print-prevent-break {
-					page-break-inside: avoid !important;
-					break-inside: avoid !important;
-				}
 			}
 		</style>
 	</head>
@@ -237,22 +167,22 @@
 
 		<div id="toastContainer"></div>
 
-		<!-- MODAL DE INICIO DE SESIÓN -->
+		<!-- MODAL DE INICIO DE SESION -->
 		<div id="modalLogin" class="w3-modal" style="display:flex; justify-content:center; align-items:center; background:rgba(0,0,0,0.7); z-index:9990;">
 			<div class="w3-modal-content w3-card-4 w3-animate-zoom w3-round-large" style="max-width:420px; width:90%; overflow:hidden;">
 				<div class="w3-container w3-teal w3-center w3-padding-24">
 					<i class="fa fa-user-circle-o w3-xxxlarge"></i>
 					<h3 style="margin:8px 0 0 0;"><b>FollowApp</b></h3>
-					<small>Control de Acceso de Usuarios V1.8.0</small>
+					<small>Control de Acceso de Usuarios</small>
 				</div>
-				<form id="formLogin" class="w3-container w3-padding-24 w3-white" onsubmit="event.preventDefault(); IniciarSesion();">
+				<form class="w3-container w3-padding-24 w3-white" onsubmit="event.preventDefault(); IniciarSesion();">
 					<label class="w3-text-teal"><b>Usuario:</b></label>
 					<input id="login_usuario" class="w3-input w3-border w3-round w3-margin-bottom" type="text" placeholder="Ej: admin" required autofocus>
 					
 					<label class="w3-text-teal"><b>Contraseña:</b></label>
 					<input id="login_clave" class="w3-input w3-border w3-round w3-margin-bottom" type="password" placeholder="••••••••" required>
 					
-					<button type="submit" id="btnSubmitLogin" class="w3-button w3-teal w3-block w3-round-large w3-margin-top w3-medium"><i class="fa fa-sign-in"></i> Ingresar al Sistema</button>
+					<button type="submit" class="w3-button w3-teal w3-block w3-round-large w3-margin-top w3-medium"><i class="fa fa-sign-in"></i> Ingresar al Sistema</button>
 				</form>
 				<div class="w3-container w3-light-grey w3-padding w3-center w3-tiny w3-text-grey">
 					Tecnoptix S.A.S. • Control de Acceso Seguro
@@ -263,24 +193,21 @@
 		<div class="main-wrapper">
 			<header class="w3-container w3-theme-d4 w3-padding-0">
 				<div class="w3-left">
-					<span class="w3-white" style="padding:25px; display:inline-block;"><img src="images/logo_empresa.png" height="45px" alt="Logo" onerror="this.onerror=null; this.src='https://via.placeholder.com/140x45?text=Tecnoptix';"></span>
-					<span class="w3-large w3-hide-small" style="padding:20px"><b>Follow</b>App Sistema de Gestión y Cotizaciones</span>
+					<span class="w3-white" style="padding:25px"><img src="images/logo_empresa.png" height="45px" alt="Logo"></span>
+					<span class="w3-large w3-hide-small" style="padding:20px"><b>Follow</b>App Sistema de Gestión y Órdenes</span>
 				</div>
 				<div class="w3-right w3-padding-16 w3-margin-right" id="badgeUsuario" style="display:none;">
 					<span class="w3-medium"><i class="fa fa-user-circle"></i> <span id="lblNombreUsuario">Usuario</span> (<small id="lblRolUsuario">Rol</small>)</span>
 					<button class="w3-button w3-tiny w3-red w3-round w3-margin-left" onclick="CerrarSesion()" title="Cerrar Sesión"><i class="fa fa-power-off"></i> Salir</button>
 				</div>
 			</header>
-
 			<main class="content-area w3-container">	
-				<div class="w3-bar w3-theme-l4 w3-padding-0" style="flex-shrink: 0;">
-					<button class="navegacion w3-bar-item w3-button" id="binicio" onclick="AbrirSeccion('inicio','binicio')"><i class="fa fa-dashboard"></i> Inicio</button>
-					<button class="navegacion w3-bar-item w3-button" id="bempresas" onclick="AbrirSeccion('empresas','bempresas')"><i class="fa fa-university"></i> Empresas</button>
-					<button class="navegacion w3-bar-item w3-button" id="bcontactos" onclick="AbrirSeccion('contactos','bcontactos')"><i class="fa fa-users"></i> Contactos</button>
-					<button class="navegacion w3-bar-item w3-button" id="bproformas" onclick="AbrirSeccion('proformas','bproformas')"><i class="fa fa-file-text-o"></i> Proformas / Cotizaciones</button>
-					<button class="navegacion w3-bar-item w3-button" id="bcatalogo" onclick="AbrirSeccion('catalogo','bcatalogo')"><i class="fa fa-tags"></i> Catálogo y Precios</button>
-					<button class="navegacion w3-bar-item w3-button" id="bproveedores" onclick="AbrirSeccion('proveedores','bproveedores')"><i class="fa fa-truck"></i> Proveedores</button>
-					<button class="navegacion w3-bar-item w3-button" id="bordenes" onclick="AbrirSeccion('ordenes','bordenes')"><i class="fa fa-shopping-cart"></i> Órdenes de Compra</button>
+				<div class="w3-bar w3-theme-l4 w3-padding-0">
+					<button class="navegacion w3-bar-item w3-button" id="binicio" onclick="AbrirSeccion('inicio','binicio')">Inicio</button>
+					<button class="navegacion w3-bar-item w3-button" id="bempresas" onclick="AbrirSeccion('empresas','bempresas')">Empresas</button>
+					<button class="navegacion w3-bar-item w3-button" id="bcontactos" onclick="AbrirSeccion('contactos','bcontactos')">Contactos</button>
+					<button class="navegacion w3-bar-item w3-button" id="bproveedores" onclick="AbrirSeccion('proveedores','bproveedores')">Proveedores</button>
+					<button class="navegacion w3-bar-item w3-button" id="bordenes" onclick="AbrirSeccion('ordenes','bordenes')">Órdenes de Compra</button>
 					<button class="navegacion w3-bar-item w3-button" id="busuarios" onclick="AbrirSeccion('usuarios','busuarios')" style="display:none;"><i class="fa fa-shield"></i> Usuarios</button>
 				</div>
 
@@ -312,14 +239,14 @@
 							  
 									<div class="w3-row-padding w3-light-grey w3-padding-small w3-round w3-margin-left w3-margin-right">
 										<div class="w3-col s4">
-											<label class="w3-tiny"><b>Prioridad:</b></label><br>											
+											<label class="w3-tiny">Prioridad</label><br>											
 											<input type="checkbox" id="p_maxima" class="w3-check" onclick="renderizarInterfaz()" checked><label class="w3-tiny">Máxima</label>
 											<input type="checkbox" id="p_alta" class="w3-check" onclick="renderizarInterfaz()" checked><label class="w3-tiny">Alta</label>
 											<input type="checkbox" id="p_media" class="w3-check" onclick="renderizarInterfaz()"><label class="w3-tiny">Media</label>
 											<input type="checkbox" id="p_baja" class="w3-check" onclick="renderizarInterfaz()"><label class="w3-tiny">Baja</label>
 										</div>
 										<div class="w3-col s4">
-											<label class="w3-tiny"><b>Estado:</b></label><br>
+											<label class="w3-tiny">Estado</label><br>
 											<input type="checkbox" id="e_noIniciada" class="w3-check" onclick="renderizarInterfaz()" checked><label class="w3-tiny">No Ini.</label>
 											<input type="checkbox" id="e_iniciada" class="w3-check" onclick="renderizarInterfaz()" checked><label class="w3-tiny">Ini.</label>
 											<input type="checkbox" id="e_terminada" class="w3-check" onclick="renderizarInterfaz()"><label class="w3-tiny">Fin.</label>
@@ -327,7 +254,7 @@
 											<input type="checkbox" id="e_cancelada" class="w3-check" onclick="renderizarInterfaz()"><label class="w3-tiny">Canc.</label>
 										</div>
 										<div class="w3-col s4">
-											<label class="w3-tiny"><b>Urgencia:</b></label>
+											<label class="w3-tiny">Urgencia</label>
 											<select class="w3-select w3-border w3-white" id="filtroUrgencia" onchange="renderizarInterfaz()">
 												<option value="unDia">En un día</option>
 												<option value="unaSemana">En esta semana</option>
@@ -347,10 +274,10 @@
 				</div>
 
 				<div class="w3-container w3-theme-d2 seccion" id="empresas">
-					<div class="w3-container" style="display:flex; flex-direction:column; height:100%; min-height:0; padding:0;">
-						<div class="w3-row w3-margin-bottom w3-padding-16" style="flex-shrink: 0;">
+					<div class="w3-container">
+						<div class="w3-row w3-margin-bottom w3-padding-16">
 							<div class="w3-col s8">
-								<h2 class="w3-text-teal"><i class="fa fa-university"></i> Gestión de Empresas</h2>
+								<h2 class="w3-text-teal"><i class="fa fa-university"></i> Empresas</h2>
 							</div>
 							<div class="w3-col s4 w3-right-align">
 								<button id="btnNuevaEmpresa" onclick="EditarEmpresa(-1)" class="w3-button w3-teal w3-round">
@@ -359,15 +286,15 @@
 							</div>
 						</div>
 
-						<div class="w3-responsive w3-card-4 w3-white table-scroll-container">
+						<div class="w3-responsive w3-card-4 w3-white">
 							<table class="w3-table-all w3-hoverable" id="tablaEmpresas">
 								<thead>
 									<tr class="w3-teal">
-										<th>Nombre Razón Social</th>
+										<th>Nombre</th>
 										<th>Ciudad</th>
 										<th>Departamento</th>
-										<th>País</th>
-										<th>NIT / Identificación</th>
+										<th>Pais</th>
+										<th>Identificación</th>
 										<th class="w3-center">Acciones</th>
 									</tr>
 									<tr class="w3-light-grey">
@@ -412,26 +339,26 @@
 				</div>
 
 				<div class="w3-container w3-theme-d2 seccion" id="contactos">
-					<div class="w3-container" style="display:flex; flex-direction:column; height:100%; min-height:0; padding:0;">
-						<div class="w3-row w3-margin-bottom w3-padding-16" style="flex-shrink: 0;">
+					<div class="w3-container">
+						<div class="w3-row w3-margin-bottom w3-padding-16">
 							<div class="w3-col s8">
-								<h2 class="w3-text-teal"><i class="fa fa-users"></i> Directorio de Contactos</h2>
+								<h2 class="w3-text-teal"><i class="fa fa-users"></i> Contactos</h2>
 							</div>
 							<div class="w3-col s4 w3-right-align">
-								<button id="btnNuevoContacto" onclick="EditarContacto(-1)" class="w3-button w3-teal w3-round">
-									<i class="fa fa-plus"></i> Nuevo Contacto
+								<button id="btnNuevoContacto" onclick="EditarContacto(-1)" class="w3-button w3-teal w3-round-large w3-card">
+									<i class="fa fa-plus"></i> <span class="w3-hide-small">Nuevo Contacto</span>
 								</button>
 							</div>
 						</div>
 
-						<div class="w3-responsive w3-card-4 w3-white table-scroll-container">
+						<div class="w3-responsive w3-card-4 w3-white">
 							<table class="w3-table-all w3-hoverable" id="tablaContactos">
 								<thead>
 									<tr class="w3-teal">
 										<th>Nombre</th>
 										<th>Apellido</th>
-										<th>Cargo / Profesión</th>
-										<th>Empresa / Institución</th>										
+										<th>Cargo</th>
+										<th>Empresa</th>										
 										<th class="w3-center">Acciones</th>
 									</tr>
 									<tr class="w3-light-grey">
@@ -469,147 +396,11 @@
 					</div>
 				</div>
 
-				<div class="w3-container w3-theme-d2 seccion" id="proformas">
-					<div class="w3-container" style="display:flex; flex-direction:column; height:100%; min-height:0; padding:0;">
-						<div class="w3-row w3-margin-bottom w3-padding-16" style="flex-shrink: 0;">
-							<div class="w3-col s8">
-								<h2 class="w3-text-teal"><i class="fa fa-file-text-o"></i> Proformas y Cotizaciones Comerciales</h2>
-							</div>
-							<div class="w3-col s4 w3-right-align">
-								<button id="btnNuevaProforma" onclick="EditarProforma(-1)" class="w3-button w3-teal w3-round">
-									<i class="fa fa-plus"></i> Nueva Proforma
-								</button>								
-							</div>
-						</div>
-
-						<div class="w3-responsive w3-card-4 w3-white table-scroll-container">
-							<table class="w3-table-all w3-hoverable" id="tablaProformas">
-								<thead>
-									<tr class="w3-teal">
-										<th># Proforma</th>
-										<th>Empresa / Cliente</th>
-										<th>Fecha</th>
-										<th>Moneda</th>
-										<th>Estado</th>
-										<th>Total</th>
-										<th class="w3-center">Acciones</th>
-									</tr>
-									<tr class="w3-light-grey">
-										<td>
-											<div class="filtro-container">
-												<input class="w3-input w3-border w3-round s-filter" id="filtroConsecutivoProforma" type="text" placeholder="Filtrar #..." onkeyup="controlarBotonBorrado(this, 'btnLimpiarConsecutivoProforma');ListarProformas()">
-												<button id="btnLimpiarConsecutivoProforma" class="btn-limpiar" onclick="limpiarCampo('filtroConsecutivoProforma', 'btnLimpiarConsecutivoProforma')" title="Borrar texto">✖</button>
-											</div>
-										</td>
-										<td>
-											<div class="filtro-container">
-												<input class="w3-input w3-border w3-round s-filter" id="filtroClienteProforma" type="text" placeholder="Filtrar cliente..." onkeyup="controlarBotonBorrado(this, 'btnLimpiarClienteProforma');ListarProformas()">
-												<button id="btnLimpiarClienteProforma" class="btn-limpiar" onclick="limpiarCampo('filtroClienteProforma', 'btnLimpiarClienteProforma')" title="Borrar texto">✖</button>
-											</div>
-										</td>
-										<td>
-											<div class="filtro-container">
-												<input class="w3-input w3-border w3-round s-filter" id="filtroFechaProforma" type="text" placeholder="Filtrar fecha..." onkeyup="controlarBotonBorrado(this, 'btnLimpiarFechaProforma');ListarProformas()">
-												<button id="btnLimpiarFechaProforma" class="btn-limpiar" onclick="limpiarCampo('filtroFechaProforma', 'btnLimpiarFechaProforma')" title="Borrar texto">✖</button>
-											</div>
-										</td>
-										<td>
-											<select id="filtroMonedaProforma" class="w3-select w3-border w3-round" onchange="ListarProformas()">
-												<option value="">Todas</option>
-												<option value="USD">USD ($)</option>
-												<option value="COP">COP ($)</option>
-												<option value="EUR">EUR (€)</option>
-											</select>
-										</td>
-										<td>
-											<select id="filtroEstadoProforma" class="w3-select w3-border w3-round" onchange="ListarProformas()">
-												<option value="">Todos</option>
-												<option value="Emitida">Emitida</option>
-												<option value="Enviada">Enviada</option>
-												<option value="Revisada">Revisada</option>
-												<option value="Aceptada">Aceptada</option>
-												<option value="Vencida">Vencida</option>
-												<option value="Facturada">Facturada</option>
-											</select>
-										</td>
-										<td>
-											<div class="filtro-container">
-												<input class="w3-input w3-border w3-round s-filter" id="filtroTotalProforma" type="text" placeholder="Filtrar total..." onkeyup="controlarBotonBorrado(this, 'btnLimpiarTotalProforma');ListarProformas()">
-												<button id="btnLimpiarTotalProforma" class="btn-limpiar" onclick="limpiarCampo('filtroTotalProforma', 'btnLimpiarTotalProforma')" title="Borrar texto">✖</button>
-											</div>
-										</td>
-										<td class="w3-center"><i id="filtroProformas" class="fa fa-filter"></i></td>
-									</tr>
-							</thead>
-							<tbody id="bodyProformas">
-							</tbody>
-							</table>
-						</div>
-					</div>
-				</div>
-
-				<div class="w3-container w3-theme-d2 seccion" id="catalogo">
-					<div class="w3-container" style="display:flex; flex-direction:column; height:100%; min-height:0; padding:0;">
-						<div class="w3-row w3-margin-bottom w3-padding-16" style="flex-shrink: 0;">
-							<div class="w3-col s8">
-								<h2 class="w3-text-teal"><i class="fa fa-tags"></i> Catálogo de Productos y Precios de Venta</h2>
-							</div>
-							<div class="w3-col s4 w3-right-align">
-								<button id="btnNuevoProductoVenta" onclick="EditarProductoVenta(-1)" class="w3-button w3-teal w3-round">
-									<i class="fa fa-plus"></i> Nuevo Producto
-								</button>
-							</div>
-						</div>
-
-						<div class="w3-row-padding" style="flex:1; min-height:0; overflow-y:auto;">
-							<div class="w3-half">
-								<div class="w3-card-4 w3-white w3-padding">
-									<h4 class="w3-text-teal"><b>Catálogo de Productos (`ProductosVentas`)</b></h4>
-									<div class="table-scroll-container" style="max-height: 450px;">
-										<table class="w3-table-all w3-hoverable w3-small">
-											<thead>
-												<tr class="w3-teal">
-													<th>SKU / Ref</th>
-													<th>Nombre Producto</th>
-													<th>Estado</th>
-													<th class="w3-center">Acción</th>
-												</tr>
-											</thead>
-											<tbody id="bodyProductosVentas">
-											</tbody>
-										</table>
-									</div>
-								</div>
-							</div>
-
-							<div class="w3-half">
-								<div class="w3-card-4 w3-white w3-padding">
-									<h4 class="w3-text-teal"><b>Listas de Precios de Venta (`ListasPreciosVentas`)</b></h4>
-									<div class="table-scroll-container" style="max-height: 450px;">
-										<table class="w3-table-all w3-hoverable w3-small">
-											<thead>
-												<tr class="w3-teal">
-													<th>Código Lista</th>
-													<th>Nombre / Descripción</th>
-													<th>Moneda</th>
-													<th>Estado</th>
-												</tr>
-											</thead>
-											<tbody id="bodyListasPreciosVentas">
-											</tbody>
-										</table>
-									</div>
-								</div>
-							</div>
-						</div>
-					</div>
-				</div>
-
 				<div class="w3-container w3-theme-d2 seccion" id="proveedores">
-					<div class="w3-container" style="display:flex; flex-direction:column; height:100%; min-height:0; padding:0;">
-						<div class="w3-row w3-margin-bottom w3-padding-16" style="flex-shrink: 0;">
+					<div class="w3-container">
+						<div class="w3-row w3-margin-bottom w3-padding-16">
 							<div class="w3-col s8">
-								<h2 class="w3-text-teal"><i class="fa fa-truck"></i> Gestión de Proveedores</h2>
+								<h2 class="w3-text-teal"><i class="fa fa-truck"></i> Proveedores</h2>
 							</div>
 							<div class="w3-col s4 w3-right-align">
 								<button id="btnNuevoProveedor" onclick="EditarProveedor(-1)" class="w3-button w3-teal w3-round">
@@ -618,7 +409,7 @@
 							</div>
 						</div>
 
-						<div class="w3-responsive w3-card-4 w3-white table-scroll-container">
+						<div class="w3-responsive w3-card-4 w3-white">
 							<table class="w3-table-all w3-hoverable" id="tablaProveedores">
 								<thead>
 									<tr class="w3-teal">
@@ -671,10 +462,10 @@
 				</div>
 
 				<div class="w3-container w3-theme-d2 seccion" id="ordenes">
-					<div class="w3-container" style="display:flex; flex-direction:column; height:100%; min-height:0; padding:0;">
-						<div class="w3-row w3-margin-bottom w3-padding-16" style="flex-shrink: 0;">
+					<div class="w3-container">
+						<div class="w3-row w3-margin-bottom w3-padding-16">
 							<div class="w3-col s8">
-								<h2 class="w3-text-teal"><i class="fa fa-shopping-cart"></i> Órdenes de Compra (PO)</h2>
+								<h2 class="w3-text-teal"><i class="fa fa-file-text-o"></i> Órdenes de Compra</h2>
 							</div>
 							<div class="w3-col s4 w3-right-align">
 								<button id="btnNuevaOrden" onclick="EditarOrden(-1)" class="w3-button w3-teal w3-round">
@@ -683,7 +474,7 @@
 							</div>
 						</div>
 
-						<div class="w3-responsive w3-card-4 w3-white table-scroll-container">
+						<div class="w3-responsive w3-card-4 w3-white">
 							<table class="w3-table-all w3-hoverable" id="tablaOrdenes">
 								<thead>
 									<tr class="w3-teal">
@@ -736,9 +527,10 @@
 					</div>
 				</div>
 
+				<!-- MODULO USUARIOS (SOLO ADMINISTRADOR) -->
 				<div class="w3-container w3-theme-d2 seccion" id="usuarios">
-					<div class="w3-container" style="display:flex; flex-direction:column; height:100%; min-height:0; padding:0;">
-						<div class="w3-row w3-margin-bottom w3-padding-16" style="flex-shrink: 0;">
+					<div class="w3-container">
+						<div class="w3-row w3-margin-bottom w3-padding-16">
 							<div class="w3-col s8">
 								<h2 class="w3-text-teal"><i class="fa fa-user-circle"></i> Control de Usuarios del Sistema</h2>
 							</div>
@@ -749,7 +541,7 @@
 							</div>
 						</div>
 
-						<div class="w3-responsive w3-card-4 w3-white table-scroll-container">
+						<div class="w3-responsive w3-card-4 w3-white">
 							<table class="w3-table-all w3-hoverable" id="tablaUsuarios">
 								<thead>
 									<tr class="w3-teal">
@@ -768,7 +560,7 @@
 				</div>
 
 				<div id="modalInicio" class="w3-modal">
-					<div class="w3-modal-content w3-card-4 w3-animate-top" style="max-width:1000px">
+					<div class="w3-modal-content w3-card-4 w3-animate-top" style="max-width:1000px; max-height:90vh; overflow-y:auto;">
 						<header class="w3-container w3-teal">
 							<span onclick="document.getElementById('modalInicio').style.display='none'" class="w3-button w3-display-topright">&times;</span>
 							<h3 id="tituloModalInicio">Atención Tarea</h3>
@@ -935,7 +727,7 @@
 							<label>Apellido</label>
 							<input class="w3-input w3-border w3-round w3-margin-bottom modalContacto" type="text" id="c_apellido" required>
 							
-							<label>Cargo / Profesión</label>
+							<label>Cargo</label>
 							<input class="w3-input w3-border w3-round w3-margin-bottom modalContacto" type="text" id="c_cargo" required>
 							
 							<p><input type="checkbox" class="w3-check modalContacto" id="c_esEmpresa" onclick="EsEmpresa()"><label for="c_esEmpresa">Es empresa</label></p>
@@ -1053,328 +845,6 @@
 					</div>
 				</div>
 
-				<div id="modalProforma" class="w3-modal">
-					<div class="w3-modal-content w3-card-4 w3-animate-top" style="max-width:1150px; height:650px; display: flex; flex-direction: column; overflow: hidden;">
-						<header class="w3-container w3-teal">
-							<span onclick="document.getElementById('modalProforma').style.display='none'" class="w3-button w3-display-topright">&times;</span>
-							<h3 id="tituloModalProforma"><i class="fa fa-file-text-o"></i> Generar / Editar Proforma Comercial</h3>
-						</header>
-
-						<div class="w3-container w3-padding w3-small" style="flex: 1; overflow-y: auto;">
-							<div class="w3-row-padding">
-								<!-- Left Column: Header Parameters -->
-								<div class="w3-col m5 s12">
-									<div class="w3-card w3-white w3-padding w3-margin-bottom">
-										<h5 class="w3-text-teal" style="margin-top:0;"><b>1. Parámetros Principales de la Oferta</b></h5>
-										
-										<div class="w3-row-padding" style="margin: 0 -8px;">
-											<div class="w3-half">
-												<label><b># Proforma:</b></label>
-												<input type="text" id="pf_consecutivo" class="w3-input w3-border w3-round w3-margin-bottom" placeholder="Ej: PROF-2026-001">
-											</div>
-											<div class="w3-half">
-												<label><b>Fecha Emisión:</b></label>
-												<input type="date" id="pf_fecha" class="w3-input w3-border w3-round w3-margin-bottom">
-											</div>
-										</div>
-
-										<label><b>Empresa / Cliente:</b></label>
-										<select id="pf_empresa" class="w3-select w3-border w3-round w3-margin-bottom" onchange="CargarContactosProformaEmpresa()">
-										</select>
-
-										<label><b>Contacto Asignado:</b></label>
-										<select id="pf_contacto" class="w3-select w3-border w3-round w3-margin-bottom">
-										</select>
-
-										<div class="w3-row-padding" style="margin: 0 -8px;">
-											<div class="w3-half">
-												<label><b>Moneda Operación:</b></label>
-												<select id="pf_moneda" class="w3-select w3-border w3-round w3-margin-bottom" onchange="AlCambiarMonedaOListaProforma()">
-													<option value="USD">USD ($ - Dólar US)</option>
-													<option value="COP">COP ($ - Peso COP)</option>
-													<option value="EUR">EUR (€ - Euro)</option>
-												</select>
-											</div>
-											<div class="w3-half">
-												<label><b>Lista de Precios Base:</b></label>
-												<select id="pf_listaPrecios" class="w3-select w3-border w3-round w3-margin-bottom" onchange="AlCambiarMonedaOListaProforma()">
-												</select>
-											</div>
-										</div>
-
-										<div class="w3-row-padding" style="margin: 0 -8px;">
-											<div class="w3-third">
-												<label><b>TRM COP/USD:</b></label>
-												<input type="number" id="pf_copUsd" class="w3-input w3-border w3-round w3-margin-bottom" value="4000">
-											</div>
-											<div class="w3-third">
-												<label><b>Vigencia (Días):</b></label>
-												<input type="number" id="pf_vigencia" class="w3-input w3-border w3-round w3-margin-bottom" value="30">
-											</div>
-											<div class="w3-third">
-												<label><b>Estado:</b></label>
-												<select id="pf_estado" class="w3-select w3-border w3-round w3-margin-bottom">
-													<option value="Emitida">Emitida</option>
-													<option value="Enviada">Enviada</option>
-													<option value="Revisada">Revisada</option>
-													<option value="Aceptada">Aceptada</option>
-													<option value="Vencida">Vencida</option>
-													<option value="Facturada">Facturada</option>
-												</select>
-											</div>
-										</div>
-
-										<label><b>Razón / Concepto del Descuento:</b></label>
-										<input type="text" id="pf_razonDescuento" class="w3-input w3-border w3-round w3-margin-bottom" placeholder="Ej: Descuento comercial por volumen">
-
-										<div class="w3-row-padding" style="margin: 0 -8px;">
-											<div class="w3-third">
-												<label><b>Monto Descuento:</b></label>
-												<input type="number" id="pf_montoDescuento" class="w3-input w3-border w3-round w3-margin-bottom" value="0" oninput="CalcularTotalesProforma()">
-											</div>
-											<div class="w3-third">
-												<label><b>IVA (%):</b></label>
-												<input type="number" id="pf_porcentajeIva" class="w3-input w3-border w3-round w3-margin-bottom" value="19" oninput="CalcularTotalesProforma()">
-											</div>
-											<div class="w3-third">
-												<label><b>Retefuente (%):</b></label>
-												<input type="number" id="pf_porcentajeRetefuente" class="w3-input w3-border w3-round w3-margin-bottom" value="0" oninput="CalcularTotalesProforma()">
-											</div>
-										</div>
-
-										<label><b>Observaciones / Términos de Pago:</b></label>
-										<textarea id="pf_observaciones" class="w3-input w3-border w3-round" rows="2" placeholder="Garantía, tiempo de entrega, datos bancarios..."></textarea>
-									</div>
-								</div>
-
-								<!-- Right Column: Line Items Builder & Detail Table -->
-								<div class="w3-col m7 s12">
-									<div class="w3-card w3-white w3-padding w3-margin-bottom" id="boxAgregarItemProforma">
-										<h5 class="w3-text-teal" style="margin-top:0;"><b>2. Agregar Ítem a la Proforma</b></h5>
-										
-										<div class="w3-row-padding" style="margin: 0 -8px;">
-											<div class="w3-col m4 s12">
-												<label><b>Tipo Ítem:</b></label>
-												<select id="pf_tipoItem" class="w3-select w3-border w3-round w3-margin-bottom" onchange="CambiarTipoItemProforma()">
-													<option value="CATALOGO">Producto Catálogo</option>
-													<option value="INL">Ítem No Listado (INL)</option>
-												</select>
-											</div>
-
-											<div id="wrapperProdCat" class="w3-col m8 s12">
-												<label><b>Seleccionar Producto:</b></label>
-												<select id="pf_selectorProducto" class="w3-select w3-border w3-round w3-margin-bottom" onchange="AlSeleccionarProductoProforma()">
-												</select>
-											</div>
-										</div>
-
-										<div id="wrapperInl" class="w3-row-padding" style="margin: 0 -8px; display:none;">
-											<div class="w3-col m6 s12">
-												<label><b>Nombre Ítem Especial:</b></label>
-												<input type="text" id="pf_inlNombre" class="w3-input w3-border w3-round w3-margin-bottom" placeholder="Ej: Servicio de Instalación en Sitio">
-											</div>
-											<div class="w3-col m6 s12">
-												<label><b>Descripción Detallada:</b></label>
-												<input type="text" id="pf_inlDescripcion" class="w3-input w3-border w3-round w3-margin-bottom" placeholder="Ej: Incluye viáticos y soporte técnico">
-											</div>
-										</div>
-
-										<div class="w3-row-padding" style="margin: 0 -8px;">
-											<div class="w3-col m4 s12">
-												<label><b>Cantidad:</b></label>
-												<input type="number" id="pf_cantidadItem" class="w3-input w3-border w3-round" value="1" min="1" oninput="RecalcularItemTemporalProforma()">
-											</div>
-											<div class="w3-col m4 s12">
-												<label><b>Precio Unitario:</b></label>
-												<input type="number" id="pf_precioItem" class="w3-input w3-border w3-round" value="0.00" step="0.01" oninput="RecalcularItemTemporalProforma()">
-											</div>
-											<div class="w3-col m4 s12">
-												<label><b>Valor Total Ítem:</b></label>
-												<input type="text" id="pf_totalItemPreview" class="w3-input w3-border w3-round w3-light-grey" value="$0.00" readonly>
-											</div>
-										</div>
-
-										<button class="w3-button w3-teal w3-right w3-round w3-margin-top" onclick="AgregarItemAProforma()"><i class="fa fa-plus"></i> Añadir Ítem a la Oferta</button>
-										<div class="w3-clear"></div>
-									</div>
-
-									<h5 class="w3-text-teal"><b>Detalle de la Proforma:</b></h5>
-									<div class="w3-responsive">
-										<table class="w3-table-all w3-hoverable w3-white w3-tiny">
-											<thead>
-												<tr class="w3-teal">
-													<th>Pos</th>
-													<th>Ref / SKU</th>
-													<th>Producto / Descripción</th>
-													<th>Cant</th>
-													<th>P. Unit</th>
-													<th>Total</th>
-													<th>Acción</th>
-												</tr>
-											</thead>
-											<tbody id="bodyItemsProforma">
-											</tbody>
-										</table>
-									</div>
-
-									<div class="w3-card w3-light-grey w3-padding w3-margin-top">
-										<div class="w3-row">
-											<div class="w3-half"><b>Subtotal 1:</b></div>
-											<div class="w3-half w3-right-align" id="lblSubtotalProforma">$0.00</div>
-										</div>
-										<div class="w3-row">
-											<div class="w3-half"><b>Descuento Aplicado:</b></div>
-											<div class="w3-half w3-right-align" id="lblDescuentoProforma">$0.00</div>
-										</div>
-										<div class="w3-row">
-											<div class="w3-half"><b>Monto IVA:</b></div>
-											<div class="w3-half w3-right-align" id="lblIvaProforma">$0.00</div>
-										</div>
-										<div class="w3-row w3-large w3-text-teal" style="border-top: 1px solid #ccc; padding-top:4px;">
-											<div class="w3-half"><b>TOTAL PROFORMA:</b></div>
-											<div class="w3-half w3-right-align" id="lblTotalProforma"><b>$0.00</b></div>
-										</div>
-									</div>
-								</div>
-							</div>
-						</div>
-
-						<footer class="w3-container w3-light-grey w3-padding">
-							<button class="w3-button w3-red w3-round" onclick="document.getElementById('modalProforma').style.display='none'">Cancelar</button>
-							<button class="w3-button w3-teal w3-round w3-right" onclick="GuardarProforma()"><i class="fa fa-check"></i> Guardar Proforma</button>
-						</footer>
-					</div>
-				</div>
-
-				<div id="modalImpresionProforma" class="w3-modal">
-					<div class="w3-modal-content w3-card-4 w3-animate-zoom" style="max-width:900px;">
-						<header class="w3-container w3-teal w3-hide-print">
-							<span onclick="document.getElementById('modalImpresionProforma').style.display='none'" class="w3-button w3-display-topright">&times;</span>
-							<h3><i class="fa fa-print"></i> Propuesta Comercial / Proforma (Vista Previa)</h3>
-						</header>
-
-						<div class="w3-padding-24 w3-white" id="areaImpresionProforma" style="padding: 30px; font-family: Arial, sans-serif; color: #333;">
-							<table style="width: 100%; border-bottom: 3px solid #008080; padding-bottom: 12px;" class="print-prevent-break">
-								<tr>
-									<td>
-										<h2 style="color: #008080; margin: 0; font-weight: bold;">TECNOPTIX S.A.S.</h2>
-										<small>NIT: 900.338.198-6 • División de Ventas y Proyectos</small>
-									</td>
-									<td style="text-align: right;">
-										<h3 style="margin: 0; color: #444; font-weight: bold;">COTIZACIÓN / PROFORMA</h3>
-										<b>Proforma #: </b><span id="print_pf_number">2026-001</span><br>
-										<b>Fecha: </b><span id="print_pf_date">2026-09-30</span>
-									</td>
-								</tr>
-							</table>
-
-							<table style="width: 100%; margin-top: 20px; font-size: 13px;" class="print-prevent-break">
-								<tr>
-									<td style="width: 50%; vertical-align: top; padding-right: 10px;">
-										<h4 style="color: #008080; margin-bottom: 6px; border-bottom: 1px solid #ddd;">CLIENTE / EMPRESA:</h4>
-										<div id="print_pf_client_info"></div>
-									</td>
-									<td style="width: 50%; vertical-align: top; padding-left: 10px;">
-										<h4 style="color: #008080; margin-bottom: 6px; border-bottom: 1px solid #ddd;">CONDICIONES COMERCIALES:</h4>
-										<div id="print_pf_terms_info"></div>
-									</td>
-								</tr>
-							</table>
-
-							<table style="width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 13px;" border="1" borderColor="#ddd" cellPadding="8">
-								<thead>
-									<tr style="background-color: #008080; color: white;">
-										<th style="width: 5%;">#</th>
-										<th style="width: 20%;">Código Ref</th>
-										<th style="width: 40%;">Descripción del Producto / Servicio</th>
-										<th style="width: 10%;">Cant</th>
-										<th style="width: 12.5%;">Precio Unit.</th>
-										<th style="width: 12.5%;">Total</th>
-									</tr>
-								</thead>
-								<tbody id="print_pf_items_body">
-								</tbody>
-								<tfoot>
-									<tr style="background-color: #f9f9f9;">
-										<td colspan="5" style="text-align: right; font-weight: bold;">SUBTOTAL:</td>
-										<td id="print_pf_subtotal_amount" style="text-align: right;">$0.00</td>
-									</tr>
-									<tr style="background-color: #f9f9f9;">
-										<td colspan="5" style="text-align: right; font-weight: bold;">IVA / IMPUESTOS:</td>
-										<td id="print_pf_iva_amount" style="text-align: right;">$0.00</td>
-									</tr>
-									<tr style="background-color: #f9f9f9;">
-										<td colspan="5" style="text-align: right; font-weight: bold; font-size: 14px;">TOTAL OFERTA:</td>
-										<td id="print_pf_total_amount" style="font-weight: bold; text-align: right; font-size: 14px; color: #008080;">$0.00</td>
-									</tr>
-								</tfoot>
-							</table>
-
-							<div style="margin-top: 20px; font-size: 12px; color: #555;" class="print-prevent-break">
-								<b>Observaciones & Instrucciones de Pago:</b>
-								<p id="print_pf_notes" style="margin: 4px 0 0 0; white-space: pre-wrap;"></p>
-							</div>
-
-							<div style="margin-top: 40px; font-size: 13px;" class="print-prevent-break">
-								<table style="width:100%;">
-									<tr>
-										<td style="width: 50%;">
-											<br><br>
-											________________________________________<br>
-											<b>Asesor Comercial Responsable</b><br>
-											Tecnoptix S.A.S.
-										</td>
-										<td style="width: 50%; text-align: right;">
-											<br><br>
-											________________________________________<br>
-											<b>Aceptado por el Cliente</b>
-										</td>
-									</tr>
-								</table>
-							</div>
-						</div>
-
-						<footer class="w3-container w3-light-grey w3-padding w3-hide-print">
-							<button class="w3-button w3-red w3-round" onclick="document.getElementById('modalImpresionProforma').style.display='none'">Cerrar</button>
-							<button class="w3-button w3-teal w3-round w3-right" onclick="window.print()"><i class="fa fa-print"></i> Imprimir / Guardar en PDF</button>
-						</footer>
-					</div>
-				</div>
-
-				<div id="modalProductoVenta" class="w3-modal">
-					<div class="w3-modal-content w3-card-4 w3-animate-top" style="max-width:600px">
-						<header class="w3-container w3-teal">
-							<span onclick="document.getElementById('modalProductoVenta').style.display='none'" class="w3-button w3-display-topright">&times;</span>
-							<h3 id="tituloModalProductoVenta">Producto de Catálogo</h3>
-						</header>
-						<div class="w3-container w3-padding-16">
-							<label class="w3-text-teal"><b>Código / Referencia (SKU):</b></label>
-							<input id="pv_codigoRef" class="w3-input w3-border w3-round w3-margin-bottom" type="text" placeholder="Ej: POA09">
-
-							<label class="w3-text-teal"><b>Nombre del Producto:</b></label>
-							<input id="pv_nombre" class="w3-input w3-border w3-round w3-margin-bottom" type="text" placeholder="Ej: Oftalmoscopio Directo Pro">
-
-							<label class="w3-text-teal"><b>Descripción Comercial:</b></label>
-							<textarea id="pv_descripcion" class="w3-input w3-border w3-round w3-margin-bottom" rows="3" placeholder="Detalles de especificaciones..."></textarea>
-
-							<label class="w3-text-teal"><b>Estado:</b></label>
-							<select id="pv_estado" class="w3-select w3-border w3-round w3-margin-bottom">
-								<option value="Activo">Activo</option>
-								<option value="Inactivo">Inactivo</option>
-							</select>
-
-							<div class="w3-row-padding w3-margin-top">
-								<div class="w3-half">
-									<button type="button" onclick="document.getElementById('modalProductoVenta').style.display='none'" class="w3-button w3-block w3-red w3-round">Cancelar</button>
-								</div>
-								<div class="w3-half">
-									<button type="button" class="w3-button w3-block w3-teal w3-round" onclick="GuardarProductoVenta()">Guardar Producto</button>
-								</div>
-							</div>
-						</div>
-					</div>
-				</div>
-
 				<div id="modalProveedor" class="w3-modal">
 					<div class="w3-modal-content w3-card-4 w3-animate-top" style="max-width:1100px; height:580px; display: flex; flex-direction: row; overflow: hidden;">
 						<header class="w3-container w3-teal">
@@ -1432,6 +902,83 @@
 						<div class="w3-bar-block" style="position:absolute; width:50px; right:0;">
 							<span onclick="document.getElementById('modalProveedor').style.display='none'" title="Salir" class="w3-bar-item w3-button w3-teal" style="width:50px">✖</span>
 						</div>
+					</div>
+				</div>
+
+				<div id="modalListasPrecios" class="w3-modal">
+					<div class="w3-modal-content w3-card-4 w3-animate-top" style="max-width:1100px; height:620px; display: flex; flex-direction: column; overflow: hidden;">
+						<header class="w3-container w3-teal">
+							<span onclick="document.getElementById('modalListasPrecios').style.display='none'" class="w3-button w3-display-topright">&times;</span>
+							<h3 id="tituloModalListasPrecios"><i class="fa fa-list-alt"></i> Listas de Precios y Productos del Proveedor</h3>
+						</header>
+
+						<div class="w3-container w3-padding w3-small" style="flex: 1; overflow-y: auto;">
+							<div class="w3-row-padding">
+								<div class="w3-col m4 s12">
+									<div class="w3-card w3-white w3-padding w3-margin-bottom">
+										<h5 class="w3-text-teal" style="margin-top:0;"><b>1. Crear Nueva Lista de Precios</b></h5>
+										<label><b>Nombre de la Lista:</b></label>
+										<input type="text" id="lp_nombre" class="w3-input w3-border w3-round w3-margin-bottom" placeholder="Ej: Catálogo Equipos 2026-A">
+										
+										<label><b>Fecha de Emisión:</b></label>
+										<input type="date" id="lp_fecha" class="w3-input w3-border w3-round w3-margin-bottom">
+										
+										<button class="w3-button w3-teal w3-block w3-round" onclick="GuardarListaPrecios()"><i class="fa fa-plus"></i> Guardar Lista</button>
+									</div>
+
+									<div class="w3-card w3-white w3-padding">
+										<h5 class="w3-text-teal" style="margin-top:0;"><b>2. Seleccionar Lista Activa</b></h5>
+										<select id="lp_selectorLista" class="w3-select w3-border w3-round" onchange="CargarProductosDeLista()">
+										</select>
+									</div>
+								</div>
+
+								<div class="w3-col m8 s12">
+									<div id="boxAgregarProducto" class="w3-card w3-white w3-padding w3-margin-bottom" style="display:none;">
+										<h5 class="w3-text-teal" style="margin-top:0;"><b>3. Registrar Producto en la Lista Seleccionada</b></h5>
+										<div class="w3-row-padding">
+											<div class="w3-col m4 s12">
+												<label><b>Referencia (SKU):</b></label>
+												<input type="text" id="pr_referencia" class="w3-input w3-border w3-round w3-margin-bottom" placeholder="Ej: OPT-1002">
+											</div>
+											<div class="w3-col m5 s12">
+												<label><b>Nombre Producto:</b></label>
+												<input type="text" id="pr_nombre" class="w3-input w3-border w3-round w3-margin-bottom" placeholder="Ej: Lente Oftálmico HD">
+											</div>
+											<div class="w3-col m3 s12">
+												<label><b>Precio Proveedor (USD):</b></label>
+												<input type="number" id="pr_precio" class="w3-input w3-border w3-round w3-margin-bottom" placeholder="0.00" step="0.01">
+											</div>
+										</div>
+										<label><b>Descripción / Características:</b></label>
+										<textarea id="pr_descripcion" class="w3-input w3-border w3-round w3-margin-bottom" rows="2" placeholder="Detalles técnicos, materiales, dimensiones, etc."></textarea>
+										
+										<button class="w3-button w3-green w3-right w3-round" onclick="AgregarProductoLista()"><i class="fa fa-plus-circle"></i> Agregar Producto a la Lista</button>
+										<div class="w3-clear"></div>
+									</div>
+
+									<h5 class="w3-text-teal"><b>Productos en esta Lista:</b></h5>
+									<div class="w3-responsive">
+										<table class="w3-table-all w3-hoverable w3-white">
+											<thead>
+												<tr class="w3-teal">
+													<th>Referencia</th>
+													<th>Producto</th>
+													<th>Descripción / Características</th>
+													<th>Precio Unit. (USD)</th>
+												</tr>
+											</thead>
+											<tbody id="bodyProductosLista">
+											</tbody>
+										</table>
+									</div>
+								</div>
+							</div>
+						</div>
+
+						<footer class="w3-container w3-light-grey w3-padding">
+							<button class="w3-button w3-red w3-round w3-right" onclick="document.getElementById('modalListasPrecios').style.display='none'">Cerrar</button>
+						</footer>
 					</div>
 				</div>
 
@@ -1527,6 +1074,99 @@
 					</div>
 				</div>
 
+				<div id="modalImpresionPO" class="w3-modal">
+					<div class="w3-modal-content w3-card-4 w3-animate-zoom" style="max-width:900px;">
+						<header class="w3-container w3-teal w3-hide-print">
+							<span onclick="document.getElementById('modalImpresionPO').style.display='none'" class="w3-button w3-display-topright">&times;</span>
+							<h3><i class="fa fa-print"></i> Purchase Order Preview (English)</h3>
+						</header>
+
+						<div class="w3-padding-24 w3-white" id="areaImpresionPO" style="padding: 30px; font-family: Arial, sans-serif; color: #333;">
+							<table style="width: 100%; border-bottom: 3px solid #008080; padding-bottom: 12px;">
+								<tr>
+									<td>
+										<h2 style="color: #008080; margin: 0; font-weight: bold;">TECNOPTIX S.A.S.</h2>
+										<small>International Purchasing Department</small>
+									</td>
+									<td style="text-align: right;">
+										<h3 style="margin: 0; color: #444; font-weight: bold;">PURCHASE ORDER</h3>
+										<b>PO #: </b><span id="print_po_number">PO-2026-001</span><br>
+										<b>Date: </b><span id="print_po_date">2026-07-24</span>
+									</td>
+								</tr>
+							</table>
+
+							<table style="width: 100%; margin-top: 20px; font-size: 13px;">
+								<tr>
+									<td style="width: 50%; vertical-align: top; padding-right: 10px;">
+										<h4 style="color: #008080; margin-bottom: 6px; border-bottom: 1px solid #ddd;">VENDOR / SUPPLIER:</h4>
+										<div id="print_po_vendor_info"></div>
+									</td>
+									<td style="width: 50%; vertical-align: top; padding-left: 10px;">
+										<h4 style="color: #008080; margin-bottom: 6px; border-bottom: 1px solid #ddd;">BANKING DETAILS FOR PAYMENT:</h4>
+										<div id="print_po_bank_info"></div>
+									</td>
+								</tr>
+							</table>
+
+							<div style="margin-top: 20px; background: #f4f6f6; padding: 10px; border-left: 4px solid #008080; font-size: 13px;">
+								<b>Price List Reference: </b><span id="print_po_pricelist_ref"></span> &nbsp;|&nbsp; 
+								<b>Freight Status: </b><span id="print_po_freight_status" style="font-weight:bold; color:#008080;"></span>
+							</div>
+
+							<table style="width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 13px;" border="1" borderColor="#ddd" cellPadding="8">
+								<thead>
+									<tr style="background-color: #008080; color: white;">
+										<th style="width: 5%;">Item</th>
+										<th style="width: 20%;">Reference SKU</th>
+										<th style="width: 40%;">Product Description / Features</th>
+										<th style="width: 10%;">Qty</th>
+										<th style="width: 12.5%;">Unit Price</th>
+										<th style="width: 12.5%;">Total Amount</th>
+									</tr>
+								</thead>
+								<tbody id="print_po_items_body">
+								</tbody>
+								<tfoot>
+									<tr style="background-color: #f9f9f9;">
+										<td colspan="5" style="text-align: right; font-weight: bold; font-size: 14px;">TOTAL ORDER AMOUNT (USD):</td>
+										<td id="print_po_total_amount" style="font-weight: bold; text-align: right; font-size: 14px; color: #008080;">$0.00</td>
+									</tr>
+								</tfoot>
+							</table>
+
+							<div style="margin-top: 25px; font-size: 12px; color: #555;">
+								<b>Notes / Delivery Instructions:</b>
+								<p id="print_po_notes" style="margin: 4px 0 0 0;"></p>
+							</div>
+
+							<div style="margin-top: 50px; font-size: 13px;">
+								<table style="width:100%;">
+									<tr>
+										<td style="width: 50%;">
+											<br><br>
+											________________________________________<br>
+											<b>Authorized Purchasing Officer</b><br>
+											Tecnoptix S.A.S.
+										</td>
+										<td style="width: 50%; text-align: right;">
+											<br><br>
+											________________________________________<br>
+											<b>Supplier Confirmation & Stamp</b>
+										</td>
+									</tr>
+								</table>
+							</div>
+						</div>
+
+						<footer class="w3-container w3-light-grey w3-padding w3-hide-print">
+							<button class="w3-button w3-red w3-round" onclick="document.getElementById('modalImpresionPO').style.display='none'">Close</button>
+							<button class="w3-button w3-teal w3-round w3-right" onclick="window.print()"><i class="fa fa-print"></i> Print / Save as PDF</button>
+						</footer>
+					</div>
+				</div>
+
+				<!-- MODAL EDITAR / CREAR USUARIO -->
 				<div id="modalGestionUsuario" class="w3-modal">
 					<div class="w3-modal-content w3-card-4 w3-animate-top" style="max-width:500px">
 						<header class="w3-container w3-teal">
@@ -1569,2177 +1209,17 @@
 				</div>
 
 			</main>
-
 			<footer class="w3-container w3-theme-d5">
 				<div class="w3-row-padding">
 					<div class="w3-third">
-						<p class="w3-small">©Tecnoptix 2026 - FollowApp Sistema de Gestión</p>
+						<p class="w3-small">©Tecnoptix 2026 - Gestión de Contactos y Órdenes</p>
 					</div>
 					<div class="w3-third w3-center">
-						<p class="w3-small">Soporte: <a href="mailto:desarrollo@tecnoptix.com" class="w3-text-white">desarrollo@tecnoptix.com</a></p>
+						<p class="w3-small">Soporte: <a href="mailto:desarrollo@tecnoptix.com">desarrollo@tecnoptix.com</a></p>
 					</div>
 				</div>
 			</footer>
 		</div>
-
-		<script type="text/javascript">
-			// URL del desplegable en Google Apps Script
-			const appFollowApp = 'https://script.google.com/macros/s/AKfycbxpiAuw_K8GgqkL7aNJyEO2feUfKT4ArMuARtHLwB_g4md18i1ucEwKt8g6khCKE2mRKw/exec';
-
-			// Constantes de Acciones del Servidor
-			const CARGAR_INFO = 0;
-			const ESCRIBIR_REGISTRO = 1;
-			const ESCRIBE_CONTACTO = 2;
-			const GUARDAR_ORDEN_COMPLETA = 3;
-			const LOGIN_USUARIO = 4;
-			const GUARDAR_USUARIO = 5;
-
-			const prioridades = ["Baja", "Media", "Alta", "Máxima"];
-
-			var contactos = [], empresas = [], datosContacto = [], seguimiento = [], tareas = [];
-			var proveedores = [], listasPrecios = [], productosLista = [], ordenesCompra = [], detalleOrdenes = [], usuarios = [];
-			var proformas = [], detalleProformas = [], productosVentas = [], listasPreciosVentas = [], preciosProductosVentas = [];
-			var itemsPOActual = [];
-			var itemsProformaActual = [];
-			var usuarioSesion = null;
-
-			var ventanaEmpresa = {};
-			var ventanaContacto = {};
-			var ventanaInicio = {};
-			var ventanaProveedor = {};
-			var ventanaOrden = {};
-			var ventanaUsuario = {};
-			var ventanaProforma = {};
-			var ventanaProductoVenta = {};
-
-			function showToast(mensaje, tipo = 'info') {
-				let container = document.getElementById('toastContainer');
-				if (!container) return;
-				let toast = document.createElement('div');
-				toast.className = `toast-message toast-${tipo}`;
-				toast.innerHTML = `<span>${mensaje}</span> <span style="cursor:pointer;margin-left:10px;" onclick="this.parentElement.remove()">✖</span>`;
-				container.appendChild(toast);
-				setTimeout(() => {
-					if (toast.parentElement) toast.remove();
-				}, 4000);
-			}
-
-			function showLoader(show, mensaje) {
-				let loader = document.getElementById('loader');
-				if (loader) loader.style.display = show ? 'flex' : 'none';
-				let txt = document.getElementById("textoLoader");
-				if (txt) txt.innerHTML = mensaje || "Procesando...";
-			}
-
-			function getVal(obj, ...possibleKeys) {
-				if (!obj || typeof obj !== 'object') return "";
-				for (let key of possibleKeys) {
-					if (obj[key] !== undefined && obj[key] !== null) return String(obj[key]);
-				}
-				const normalizeKey = str => String(str).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, "");
-				for (let key of possibleKeys) {
-					let cleanKey = normalizeKey(key);
-					for (let k in obj) {
-						if (normalizeKey(k) === cleanKey) {
-							if (obj[k] !== undefined && obj[k] !== null) return String(obj[k]);
-						}
-					}
-				}
-				return "";
-			}
-
-			function FechaEnInput(fecha) {
-				if (!fecha) return "";
-				var d = new Date(fecha);
-				if (isNaN(d.getTime())) return String(fecha).slice(0, 10);
-				var mes = '' + (d.getMonth() + 1);
-				var dia = '' + d.getDate();
-				var anio = d.getFullYear();
-				if (mes.length < 2) mes = '0' + mes;
-				if (dia.length < 2) dia = '0' + dia;
-				return [anio, mes, dia].join('-');
-			}
-
-			function IniciarSesion() {
-				let userElem = document.getElementById("login_usuario");
-				let passElem = document.getElementById("login_clave");
-
-				if (!userElem || !passElem) return;
-
-				let userVal = userElem.value.trim();
-				let passVal = passElem.value.trim();
-
-				if (!userVal || !passVal) {
-					showToast("Ingrese usuario y contraseña", "error");
-					return;
-				}
-
-				showLoader(true, "Verificando credenciales...");
-
-				fetch(appFollowApp, {
-					method: 'POST',
-					mode: 'cors',
-					redirect: 'follow',
-					headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-					body: JSON.stringify({ accion: LOGIN_USUARIO, usuario: userVal, clave: passVal })
-				})
-				.then(res => {
-					if (!res.ok) throw new Error("Respuesta HTTP " + res.status);
-					return res.text();
-				})
-				.then(text => {
-					showLoader(false);
-					try {
-						let info = JSON.parse(text);
-						if (info.status === "OK") {
-							usuarioSesion = info.usuario;
-							sessionStorage.setItem("followapp_session", JSON.stringify(usuarioSesion));
-							AplicarSesion();
-							CargarTodo();
-							showToast(`Bienvenido ${usuarioSesion.nombre || usuarioSesion.usuario}`, "success");
-						} else {
-							showToast(info.message || "Credenciales incorrectas", "error");
-						}
-					} catch (e) {
-						showToast("Error de respuesta del servidor", "error");
-					}
-				})
-				.catch(err => {
-					showLoader(false);
-					showToast("Error de conexión al servidor: " + err.message, "error");
-				});
-			}
-
-			// Alias global para compatibilidad de invocación
-			window.iniciarSesion = IniciarSesion;
-
-			function CerrarSesion() {
-				usuarioSesion = null;
-				sessionStorage.removeItem("followapp_session");
-				AplicarSesion();
-				showToast("Sesión cerrada correctamente", "info");
-			}
-
-			function AplicarSesion() {
-				if (usuarioSesion) {
-					document.getElementById("modalLogin").style.display = "none";
-					document.getElementById("badgeUsuario").style.display = "block";
-					document.getElementById("lblNombreUsuario").innerText = usuarioSesion.nombre || usuarioSesion.usuario;
-					document.getElementById("lblRolUsuario").innerText = usuarioSesion.rol || "Usuario";
-
-					let btnU = document.getElementById("busuarios");
-					if (btnU) {
-						btnU.style.display = (usuarioSesion.rol === "Administrador") ? "inline-block" : "none";
-					}
-					AplicarPermisosUI();
-				} else {
-					document.getElementById("modalLogin").style.display = "flex";
-					document.getElementById("badgeUsuario").style.display = "none";
-				}
-			}
-
-			function AplicarPermisosUI() {
-				let esConsulta = (usuarioSesion && usuarioSesion.rol === "Consulta");
-				let btnsCrear = ["btnNuevaEmpresa", "btnNuevoContacto", "btnNuevoProveedor", "btnNuevaOrden", "btnNuevaProforma", "btnNuevoProductoVenta"];
-				
-				btnsCrear.forEach(id => {
-					let el = document.getElementById(id);
-					if (el) el.style.display = esConsulta ? "none" : "inline-block";
-				});
-			}
-
-			function AbrirSeccion(seccionId, botonId) {
-				let secciones = document.getElementsByClassName("seccion");
-				for (let i = 0; i < secciones.length; i++) {
-					secciones[i].style.display = "none";
-				}
-
-				let botones = document.getElementsByClassName("navegacion");
-				for (let i = 0; i < botones.length; i++) {
-					botones[i].classList.remove("w3-theme-d1", "w3-teal");
-				}
-
-				let sec = document.getElementById(seccionId);
-				if (sec) sec.style.display = "block";
-
-				let btn = document.getElementById(botonId);
-				if (btn) btn.classList.add("w3-theme-d1", "w3-teal");
-			}
-
-			function controlarBotonBorrado(inputElement, botonId) {
-				let btn = document.getElementById(botonId);
-				if (btn) {
-					btn.style.display = inputElement.value.trim().length > 0 ? "block" : "none";
-				}
-			}
-
-			function limpiarCampo(inputId, botonId) {
-				let input = document.getElementById(inputId);
-				let btn = document.getElementById(botonId);
-				if (input) {
-					input.value = "";
-					input.focus();
-				}
-				if (btn) btn.style.display = "none";
-
-				if (inputId.includes("Empresa")) ListarEmpresas();
-				else if (inputId.includes("Contacto")) ListarContactos();
-				else if (inputId.includes("Proveedor")) ListarProveedores();
-				else if (inputId.includes("Orden")) ListarOrdenes();
-				else if (inputId.includes("Proforma")) ListarProformas();
-			}
-
-			function CargarTodo() {
-				showLoader(true, "Cargando datos del servidor...");
-				fetch(appFollowApp, {
-					method: 'POST',
-					mode: 'cors',
-					headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-					body: JSON.stringify({ accion: CARGAR_INFO })
-				})
-				.then(res => res.text())
-				.then(text => RegistrosCargados(text))
-				.catch(err => {
-					showLoader(false);
-					showToast("Error de conexión al servidor: " + err, "error");
-				});
-			}
-
-			function RegistrosCargados(valor) {
-				showLoader(false);
-				try {
-					let info = JSON.parse(valor);
-					if (info.status === "OK") {
-						contactos = Array.isArray(info.contactos) ? info.contactos : [];
-						empresas = Array.isArray(info.empresas) ? info.empresas : [];
-						seguimiento = Array.isArray(info.seguimiento) ? info.seguimiento : [];
-						tareas = Array.isArray(info.tareas) ? info.tareas : [];
-						datosContacto = Array.isArray(info.datosContacto) ? info.datosContacto : [];
-						proveedores = Array.isArray(info.proveedores) ? info.proveedores : [];
-						listasPrecios = Array.isArray(info.listasPrecios) ? info.listasPrecios : [];
-						productosLista = Array.isArray(info.productosLista) ? info.productosLista : [];
-						ordenesCompra = Array.isArray(info.ordenesCompra) ? info.ordenesCompra : [];
-						detalleOrdenes = Array.isArray(info.detalleOrdenes) ? info.detalleOrdenes : [];
-						usuarios = Array.isArray(info.usuarios) ? info.usuarios : [];
-
-						proformas = Array.isArray(info.proformas) ? info.proformas : [];
-						detalleProformas = Array.isArray(info.detalleProformas) ? info.detalleProformas : [];
-						productosVentas = Array.isArray(info.productosVentas) ? info.productosVentas : [];
-						listasPreciosVentas = Array.isArray(info.listasPreciosVentas) ? info.listasPreciosVentas : [];
-						preciosProductosVentas = Array.isArray(info.preciosProductosVentas) ? info.preciosProductosVentas : [];
-
-						ListarEmpresas();
-						ListarContactos();
-						ListarProveedores();
-						ListarOrdenes();
-						ListarUsuarios();
-						ListarProformas();
-						ListarProductosVentas();
-						ListarListasPreciosVentas();
-						ListarTiposDato();
-						renderizarInterfaz();
-						AbrirSeccion("inicio", "binicio");
-					}
-				} catch (e) {
-					showToast("Error al procesar registros de Google: " + e.message, "error");
-				}
-			}
-
-			function CargarEmpresas(selector) {
-				if (!selector) return;
-				selector.innerHTML = "<option value='-1'>Seleccione la empresa</option>";
-				if (!Array.isArray(empresas)) return;
-				for (let i = 1; i < empresas.length; i++) {
-					let ind = Number(getVal(empresas[i], 'ind'));
-					let nom = getVal(empresas[i], 'nombre');
-					selector.innerHTML += `<option value="${ind}">${nom}</option>`;
-				}
-			}
-
-			function ListarEmpresas() {
-				let tabla = document.getElementById("bodyEmpresas");
-				if (!tabla) return;
-				tabla.innerHTML = "";
-				if (!Array.isArray(empresas) || empresas.length <= 1) return;
-
-				// Obtener valores de los filtros por columna
-				let fNom = (document.getElementById("filtroNombreEmpresa")?.value || "").toLowerCase().trim();
-				let fCiu = (document.getElementById("filtroCiudadEmpresa")?.value || "").toLowerCase().trim();
-				let fDep = (document.getElementById("filtroDepartamentoEmpresa")?.value || "").toLowerCase().trim();
-				let fPai = (document.getElementById("filtroPaisEmpresa")?.value || "").toLowerCase().trim();
-				let fIde = (document.getElementById("filtroIdentificacionEmpresa")?.value || "").toLowerCase().trim();
-
-				let esConsulta = (usuarioSesion && usuarioSesion.rol === "Consulta");
-				for (let i = 1; i < empresas.length; i++) {
-					let emp = empresas[i];
-					if (!emp) continue;
-					let ind = Number(getVal(emp, 'ind'));
-					if (ind === 0) continue;
-
-					let nombre = getVal(emp, 'nombre');
-					let ciudad = getVal(emp, 'ciudad');
-					let depto = getVal(emp, 'departamento');
-					let pais = getVal(emp, 'pais', 'País', 'Pais');
-					let ident = getVal(emp, 'identificacion', 'Identificacion', 'Identificación', 'id', 'ID', 'nit', 'NIT');
-
-					// Aplicar filtros de coincidencia parcial (Case-Insensitive)
-					if (fNom && !nombre.toLowerCase().includes(fNom)) continue;
-					if (fCiu && !ciudad.toLowerCase().includes(fCiu)) continue;
-					if (fDep && !depto.toLowerCase().includes(fDep)) continue;
-					if (fPai && !pais.toLowerCase().includes(fPai)) continue;
-					if (fIde && !ident.toLowerCase().includes(fIde)) continue;
-
-					let fila = document.createElement("tr");
-					fila.innerHTML = `
-						<td>${nombre}</td>
-						<td>${ciudad}</td>
-						<td>${depto}</td>
-						<td>${pais}</td>
-						<td>${ident}</td>
-						<td class="w3-center">
-							<button class="${esConsulta ? 'w3-button w3-blue w3-tiny' : 'w3-button w3-teal w3-tiny'}" onclick="EditarEmpresa(${ind})">${esConsulta ? 'Ver' : 'Editar'}</button>
-						</td>
-					`;
-					tabla.appendChild(fila);
-				}
-			}
-
-			function EditarEmpresa(ind) {
-				CerrarContactos();
-				ventanaEmpresa.ind = ind;
-				let controles = document.getElementsByClassName("modalEmpresa");
-				let boton = document.getElementById("guardarEmpresa");
-				let esConsulta = (usuarioSesion && usuarioSesion.rol === "Consulta");
-
-				if (ind !== -1) {
-					let emp = Array.isArray(empresas) ? empresas.find(e => Number(getVal(e, 'ind')) === Number(ind)) : null;
-					if (emp) {
-						document.getElementById("e_nombre").value = getVal(emp, 'nombre');
-						document.getElementById("e_descripcion").value = getVal(emp, 'descripcion');
-						document.getElementById("e_pais").value = getVal(emp, 'pais', 'País', 'Pais');
-						document.getElementById("e_departamento").value = getVal(emp, 'departamento');
-						document.getElementById("e_ciudad").value = getVal(emp, 'ciudad');
-						document.getElementById("e_direccion").value = getVal(emp, 'direccion');
-						document.getElementById("e_tipoID").value = getVal(emp, 'tipoID');
-						document.getElementById("e_identificacion").value = getVal(emp, 'identificacion', 'Identificacion', 'Identificación', 'id', 'ID', 'nit', 'NIT');
-					}
-					for (let i = 0; i < controles.length; i++) controles[i].disabled = true;
-					if (boton) {
-						boton.style.display = esConsulta ? "none" : "block";
-						boton.innerHTML = "Editar";
-						boton.onclick = () => HabilitarEmpresa(ind);
-					}
-					ListarContactosEmpresa(ind);
-				} else {
-					if (esConsulta) return;
-					for (let i = 0; i < controles.length; i++) {
-						controles[i].value = "";
-						controles[i].disabled = false;
-					}
-					if (boton) {
-						boton.style.display = "block";
-						boton.innerHTML = "Guardar";
-						boton.onclick = () => GuardarEmpresa(-1);
-					}
-				}
-				document.getElementById("modalEmpresa").style.display = "block";
-			}
-
-			function HabilitarEmpresa(ind) {
-				let controles = document.getElementsByClassName("modalEmpresa");
-				for (let i = 0; i < controles.length; i++) controles[i].disabled = false;
-				let boton = document.getElementById("guardarEmpresa");
-				boton.innerHTML = "Actualizar";
-				boton.onclick = () => GuardarEmpresa(ind);
-			}
-
-			function GuardarEmpresa(ind) {
-				showLoader(true, ind !== -1 ? "Actualizando Empresa..." : "Registrando Empresa...");
-				let vector = [
-					ind,
-					document.getElementById("e_nombre").value,
-					document.getElementById("e_descripcion").value,
-					document.getElementById("e_ciudad").value,
-					document.getElementById("e_departamento").value,
-					document.getElementById("e_pais").value,
-					document.getElementById("e_direccion").value,
-					document.getElementById("e_tipoID").value,
-					document.getElementById("e_identificacion").value
-				];
-				let datos = { accion: ESCRIBIR_REGISTRO, hoja: "Empresas", pos: ind, vector: vector };
-				fetch(appFollowApp, { method: 'POST', body: JSON.stringify(datos) })
-					.then(res => res.text())
-					.then(text => {
-						showLoader(false);
-						let info = JSON.parse(text);
-						if (info.status === "OK") {
-							empresas = Array.isArray(info.matriz) ? info.matriz : [];
-							ListarEmpresas();
-							showToast("Empresa guardada con éxito", "success");
-							document.getElementById("modalEmpresa").style.display = "none";
-						}
-					});
-			}
-
-			function ListarContactos() {
-				let tabla = document.getElementById("bodyContactos");
-				if (!tabla) return;
-				tabla.innerHTML = "";
-				if (!Array.isArray(contactos) || contactos.length <= 1) return;
-
-				let fNom = (document.getElementById("filtroNombreContacto")?.value || "").toLowerCase().trim();
-				let fApe = (document.getElementById("filtroApellidoContacto")?.value || "").toLowerCase().trim();
-				let fCar = (document.getElementById("filtroCargoContacto")?.value || "").toLowerCase().trim();
-				let fEmp = (document.getElementById("filtroEmpresaContacto")?.value || "").toLowerCase().trim();
-
-				let esConsulta = (usuarioSesion && usuarioSesion.rol === "Consulta");
-				for (let i = 1; i < contactos.length; i++) {
-					let c = contactos[i];
-					if (!c) continue;
-					let ind = Number(getVal(c, 'ind'));
-					if (ind === 0) continue;
-
-					let indE = Number(getVal(c, 'indEmpresa'));
-					let emp = Array.isArray(empresas) ? empresas.find(e => Number(getVal(e, 'ind')) === indE) : null;
-					let nombreEmp = emp ? getVal(emp, 'nombre') : "N/A";
-
-					let nom = getVal(c, 'nombre');
-					let ape = getVal(c, 'apellido');
-					let car = getVal(c, 'cargo', 'Cargo', 'Profesión/Cargo', 'Profesion/Cargo', 'Profesión / Cargo', 'cargo/profesion', 'Cargo / Profesión', 'Cargo/Profesión', 'profesion', 'Profesion');
-
-					if (fNom && !nom.toLowerCase().includes(fNom)) continue;
-					if (fApe && !ape.toLowerCase().includes(fApe)) continue;
-					if (fCar && !car.toLowerCase().includes(fCar)) continue;
-					if (fEmp && !nombreEmp.toLowerCase().includes(fEmp)) continue;
-
-					let fila = document.createElement("tr");
-					fila.innerHTML = `
-						<td>${nom}</td>
-						<td>${ape}</td>
-						<td>${car}</td>
-						<td>${nombreEmp}</td>
-						<td class="w3-center">
-							<button class="${esConsulta ? 'w3-button w3-blue w3-tiny' : 'w3-button w3-teal w3-tiny'}" onclick="EditarContacto(${ind})">${esConsulta ? 'Ver' : 'Editar'}</button>
-						</td>
-					`;
-					tabla.appendChild(fila);
-				}
-			}
-
-			function EditarContacto(ind) {
-				ventanaContacto.ind = ind;
-				CargarEmpresas(document.getElementById("c_empresa"));
-				CerrarPanel();
-
-				let controles = document.getElementsByClassName("modalContacto");
-				let controlesPanel = document.getElementsByClassName("c_controlPanel");
-				let boton = document.getElementById("guardarContacto");
-				let esConsulta = (usuarioSesion && usuarioSesion.rol === "Consulta");
-
-				LimpiaDatosContacto();
-				ListarDatosContacto(ind);
-				LimpiaSeguimiento();
-				ListarSeguimiento(ind);
-				LimpiaTareas();
-				ListarTareas(ind);
-
-				document.getElementById("c_esEmpresa").checked = false;
-
-				if (ind !== -1) {
-					let c = Array.isArray(contactos) ? contactos.find(item => Number(getVal(item, 'ind')) === Number(ind)) : null;
-					if (c) {
-						document.getElementById("c_nombre").value = getVal(c, 'nombre');
-						document.getElementById("c_apellido").value = getVal(c, 'apellido');
-						document.getElementById("c_cargo").value = getVal(c, 'cargo', 'Cargo', 'Profesión/Cargo', 'Profesion/Cargo', 'Profesión / Cargo', 'cargo/profesion', 'Cargo / Profesión', 'Cargo/Profesión', 'profesion', 'Profesion');
-						document.getElementById("c_empresa").value = getVal(c, 'indEmpresa');
-					}
-					for (let i = 0; i < controles.length; i++) controles[i].disabled = true;
-					for (let i = 0; i < controlesPanel.length; i++) controlesPanel[i].disabled = false;
-					if (boton) {
-						boton.style.display = esConsulta ? "none" : "block";
-						boton.innerHTML = "Editar";
-						boton.onclick = () => HabilitarContacto(ind);
-					}
-				} else {
-					if (esConsulta) return;
-					for (let i = 0; i < controles.length; i++) {
-						controles[i].value = "";
-						controles[i].disabled = false;
-					}
-					for (let i = 0; i < controlesPanel.length; i++) controlesPanel[i].disabled = true;
-					
-					// Preselección si viene desde Empresa modal
-					if (ventanaEmpresa.ind && ventanaEmpresa.ind !== -1) {
-						document.getElementById("c_empresa").value = ventanaEmpresa.ind;
-					} else {
-						document.getElementById("c_empresa").value = -1;
-					}
-
-					if (boton) {
-						boton.style.display = "block";
-						boton.innerHTML = "Guardar";
-						boton.onclick = () => GuardarContacto(-1);
-					}
-				}
-				document.getElementById("modalContacto").style.display = "block";
-			}
-
-			function HabilitarContacto(ind) {
-				let controles = document.getElementsByClassName("modalContacto");
-				for (let i = 0; i < controles.length; i++) controles[i].disabled = false;
-				let controlesPanel = document.getElementsByClassName("c_controlPanel");
-				for (let i = 0; i < controlesPanel.length; i++) controlesPanel[i].disabled = true;
-				let boton = document.getElementById("guardarContacto");
-				boton.innerHTML = "Actualizar";
-				boton.onclick = () => GuardarContacto(ind);
-			}
-
-			function EsEmpresa() {
-				let selector = document.getElementById("c_empresa");
-				if (document.getElementById("c_esEmpresa").checked) {
-					selector.disabled = true;
-					selector.value = "-1";
-				} else {
-					selector.disabled = false;
-					selector.value = ventanaEmpresa.ind || -1;
-				}
-			}
-
-			function GuardarContacto(ind) {
-				showLoader(true, ind !== -1 ? "Actualizando Contacto..." : "Registrando Contacto...");
-				let esEmpresa = document.getElementById("c_esEmpresa").checked;
-				let indEmpresa = esEmpresa ? -1 : document.getElementById("c_empresa").value;
-				let vector = [
-					ind,
-					document.getElementById("c_nombre").value,
-					document.getElementById("c_apellido").value,
-					document.getElementById("c_cargo").value,
-					indEmpresa
-				];
-				let datos = { accion: ESCRIBE_CONTACTO, contacto: vector, pos: ind };
-				fetch(appFollowApp, { method: 'POST', body: JSON.stringify(datos) })
-					.then(res => res.text())
-					.then(text => {
-						showLoader(false);
-						let info = JSON.parse(text);
-						if (info.status === "OK") {
-							contactos = Array.isArray(info.contactos) ? info.contactos : [];
-							empresas = Array.isArray(info.empresas) ? info.empresas : [];
-							ListarContactos();
-							showToast("Contacto guardado correctamente", "success");
-							document.getElementById("modalContacto").style.display = "none";
-						}
-					});
-			}
-
-			function AbrirContactos() {
-				document.getElementById('panelContactos').style.width = "500px";
-				document.getElementById("cancelarEmpresa").disabled = true;
-				document.getElementById("guardarEmpresa").disabled = true;
-			}
-
-			function CerrarContactos() {
-				document.getElementById('panelContactos').style.width = "0";
-				document.getElementById("cancelarEmpresa").disabled = false;
-				document.getElementById("guardarEmpresa").disabled = false;
-			}
-
-			function ListarContactosEmpresa(indEmpresa) {
-				let tabla = document.getElementById("e_listaC");
-				if (!tabla) return;
-				tabla.innerHTML = "";
-				if (!Array.isArray(contactos)) return;
-
-				for (let i = 1; i < contactos.length; i++) {
-					let c = contactos[i];
-					if (Number(getVal(c, 'indEmpresa')) === Number(indEmpresa)) {
-						let indC = Number(getVal(c, 'ind'));
-						let fila = document.createElement("tr");
-						fila.innerHTML = `
-							<td>${getVal(c, 'nombre')}</td>
-							<td>${getVal(c, 'apellido')}</td>
-							<td>${getVal(c, 'cargo', 'Cargo', 'Profesión/Cargo', 'Profesion/Cargo', 'Profesión / Cargo', 'cargo/profesion', 'Cargo / Profesión', 'Cargo/Profesión', 'profesion', 'Profesion')}</td>
-							<td class="w3-center"><button class="w3-button w3-teal w3-tiny" onclick="VerContacto(${indC})">Ver</button></td>
-						`;
-						tabla.appendChild(fila);
-					}
-				}
-			}
-
-			function VerContacto(ind) {
-				EditarContacto(ind);
-				if (ind === -1 && ventanaEmpresa.ind) {
-					document.getElementById("c_empresa").value = ventanaEmpresa.ind;
-				}
-			}
-
-			function AbrirPanel(tipo) {
-				const panel = document.getElementById('panelLateral');
-				const titulo = document.getElementById('tituloPanel');
-				const datosPorTipo = {
-					'datos': { titulo: 'Datos de Contacto', html: 'c_panelDatos' },
-					'seguimiento': { titulo: 'Historial de Seguimiento', html: 'c_panelSeguimiento' },
-					'tareas': { titulo: 'Tareas Pendientes', html: 'c_panelTareas' }
-				};
-				titulo.innerText = datosPorTipo[tipo].titulo;
-				let paneles = document.getElementsByClassName("c_panelLateral");
-				for (let i = 0; i < paneles.length; i++) paneles[i].style.display = "none";
-				document.getElementById(datosPorTipo[tipo].html).style.display = "block";
-				document.getElementById("c_botonCancelar").disabled = true;
-				document.getElementById("guardarContacto").disabled = true;
-				panel.style.width = "500px";
-			}
-
-			function CerrarPanel() {
-				document.getElementById('panelLateral').style.width = "0";
-				document.getElementById("c_botonCancelar").disabled = false;
-				document.getElementById("guardarContacto").disabled = false;
-			}
-
-			function ListarTiposDato() {
-				let lista = document.getElementById("listaTiposDato");
-				if (!lista || !Array.isArray(datosContacto)) return;
-				lista.innerHTML = "";
-				const tiposUnicos = [...new Set(datosContacto.map(d => getVal(d, 'tipoDato')))];
-				tiposUnicos.forEach(tipo => {
-					if (tipo) {
-						const opcion = document.createElement("option");
-						opcion.value = tipo;
-						lista.appendChild(opcion);
-					}
-				});
-			}
-
-			function ListarDatosContacto(indContacto) {
-				let tabla = document.getElementById("c_listaDC");
-				if (!tabla || !Array.isArray(datosContacto)) return;
-				tabla.innerHTML = "";
-				for (let i = 1; i < datosContacto.length; i++) {
-					let d = datosContacto[i];
-					if (Number(getVal(d, 'indContacto', 'IndContacto')) === Number(indContacto)) {
-						let indD = Number(getVal(d, 'ind', 'Ind'));
-						let fila = `<tr>
-							<td id="tipoDato${indD}">${getVal(d, 'tipoDato')}</td>
-							<td id="dato${indD}">${getVal(d, 'dato')}</td>
-							<td id="bDatosContacto${indD}" class="w3-center">
-								<button class="w3-button w3-teal w3-tiny datoContacto" onclick="EditarDatoContacto(${indD})">Editar</button>
-							</td>
-						</tr>`;
-						tabla.innerHTML += fila;
-					}
-				}
-			}
-
-			function LimpiaDatosContacto() {
-				document.getElementById("nuevoTipoDato").value = "";
-				document.getElementById("nuevoDato").value = "";
-				document.getElementById("botonAgregrarDatoContacto").disabled = true;
-			}
-
-			function ValidarDatoContacto() {
-				let t = document.getElementById("nuevoTipoDato").value;
-				let d = document.getElementById("nuevoDato").value;
-				document.getElementById("botonAgregrarDatoContacto").disabled = !(t !== "" && d !== "");
-			}
-
-			function AgregarDatoContacto() {
-				showLoader(true, "Agregando Dato...");
-				let vector = [-1, ventanaContacto.ind, document.getElementById("nuevoTipoDato").value, document.getElementById("nuevoDato").value];
-				let datos = { accion: ESCRIBIR_REGISTRO, hoja: "DatosContacto", pos: -1, vector: vector };
-				fetch(appFollowApp, { method: 'POST', body: JSON.stringify(datos) })
-					.then(res => res.text())
-					.then(text => {
-						showLoader(false);
-						let info = JSON.parse(text);
-						if (info.status === "OK") {
-							datosContacto = Array.isArray(info.matriz) ? info.matriz : [];
-							LimpiaDatosContacto();
-							ListarDatosContacto(ventanaContacto.ind);
-						}
-					});
-			}
-
-			function ListarSeguimiento(indContacto) {
-				let panel = document.getElementById("listaRegistrosSeguimiento");
-				if (!panel || !Array.isArray(seguimiento)) return;
-				panel.innerHTML = "";
-				for (let i = seguimiento.length - 1; i >= 1; i--) {
-					let s = seguimiento[i];
-					if (Number(getVal(s, 'indContacto', 'IndContacto')) === Number(indContacto)) {
-						let indS = Number(getVal(s, 'ind', 'Ind'));
-						let fechaStr = String(getVal(s, 'fecha')).slice(0, 10);
-						let item = `<div class="panel-item-card" id="celdaSeguimiento${indS}">
-							<div class="w3-row">
-								<div class="w3-col s9" style="word-break: break-word;">
-									<span class="w3-tag w3-teal w3-round w3-tiny">${fechaStr}</span>
-									<p style="margin: 6px 0 0 0; white-space: pre-wrap;">${getVal(s, 'registro')}</p>
-								</div>
-								<div class="w3-col s3 w3-right-align">
-									<button class="w3-button w3-teal w3-tiny w3-round" onclick="EditarSeguimiento(${i})">Editar</button>
-								</div>
-							</div>
-						</div>`;
-						panel.innerHTML += item;
-					}
-				}
-			}
-
-			function LimpiaSeguimiento() {
-				document.getElementById("fechaRegistroSeguimiento").value = "";
-				document.getElementById("registroSeguimiento").value = "";
-				document.getElementById("botonGuardarSeguimiento").disabled = true;
-			}
-
-			function ValidarSeguimiento() {
-				let f = document.getElementById("fechaRegistroSeguimiento").value;
-				let r = document.getElementById("registroSeguimiento").value;
-				document.getElementById("botonGuardarSeguimiento").disabled = !(f !== "" && r !== "");
-			}
-
-			function GuardarSeguimiento(i) {
-				showLoader(true, i === -1 ? "Guardando Registro..." : "Actualizando Registro...");
-				let pos = i === -1 ? -1 : getVal(seguimiento[i], 'ind');
-				let fecha = i === -1 ? document.getElementById("fechaRegistroSeguimiento").value : getVal(seguimiento[i], 'fecha');
-				let reg = i === -1 ? document.getElementById("registroSeguimiento").value : document.getElementById("actualizacionSeguimiento").value;
-
-				let vector = [pos, ventanaContacto.ind, fecha, reg];
-				let datos = { accion: ESCRIBIR_REGISTRO, hoja: "Seguimiento", pos: pos, vector: vector };
-				fetch(appFollowApp, { method: 'POST', body: JSON.stringify(datos) })
-					.then(res => res.text())
-					.then(text => {
-						showLoader(false);
-						let info = JSON.parse(text);
-						if (info.status === "OK") {
-							seguimiento = Array.isArray(info.matriz) ? info.matriz : [];
-							LimpiaSeguimiento();
-							ListarSeguimiento(ventanaContacto.ind);
-						}
-					});
-			}
-
-			function ListarTareas(indContacto) {
-				let panel = document.getElementById("listaTareas");
-				if (!panel || !Array.isArray(tareas)) return;
-				panel.innerHTML = "";
-				const badgeColors = ["w3-blue", "w3-green", "w3-orange", "w3-red"];
-				for (let i = tareas.length - 1; i >= 1; i--) {
-					let t = tareas[i];
-					if (Number(getVal(t, 'indContacto', 'IndContacto')) === Number(indContacto)) {
-						let indT = Number(getVal(t, 'ind', 'Ind'));
-						let fechaStr = String(getVal(t, 'fechaEjecucion')).slice(0, 10);
-						let prioNum = Number(getVal(t, 'prioridad')) || 0;
-						let prioStr = prioridades[prioNum] || "Baja";
-						let color = badgeColors[prioNum] || "w3-grey";
-
-						let item = `<div class="panel-item-card" id="filaTarea${indT}">
-							<div class="w3-row">
-								<div class="w3-col s9" style="word-break: break-word;">
-									<span class="w3-badge ${color} w3-tiny">${prioStr}</span>
-									<span class="w3-text-grey w3-tiny w3-margin-left"><i class="fa fa-calendar"></i> ${fechaStr}</span>
-									<p style="margin: 4px 0; font-weight: bold; white-space: pre-wrap;">${getVal(t, 'descripcion')}</p>
-									<small class="w3-text-teal">Estado: ${getVal(t, 'estado')}</small>
-								</div>
-								<div class="w3-col s3 w3-right-align">
-									<button class="w3-button w3-teal w3-tiny w3-round" onclick="EditarTarea(${i})">Editar</button>
-								</div>
-							</div>
-						</div>`;
-						panel.innerHTML += item;
-					}
-				}
-			}
-
-			function LimpiaTareas() {
-				document.getElementById("descripcionTarea").value = "";
-				document.getElementById("estadoTarea").value = "";
-				document.getElementById("fechaTarea").value = "";
-				document.getElementById("prioridadTarea").value = "";
-				document.getElementById("botonGuardarTarea").disabled = true;
-			}
-
-			function ValidarTarea() {
-				let d = document.getElementById("descripcionTarea").value;
-				let e = document.getElementById("estadoTarea").value;
-				let f = document.getElementById("fechaTarea").value;
-				let p = document.getElementById("prioridadTarea").value;
-				document.getElementById("botonGuardarTarea").disabled = !(d !== "" && e !== "" && f !== "" && p !== "");
-			}
-
-			function GuardarTarea(i) {
-				showLoader(true, i === -1 ? "Guardando Tarea..." : "Actualizando Tarea...");
-				let pos = i === -1 ? -1 : getVal(tareas[i], 'ind');
-				let f = i === -1 ? document.getElementById("fechaTarea").value : document.getElementById("e_fechaTarea").value;
-				let d = i === -1 ? document.getElementById("descripcionTarea").value : document.getElementById("e_descripcionTarea").value;
-				let e = i === -1 ? document.getElementById("estadoTarea").value : document.getElementById("e_estadoTarea").value;
-				let p = i === -1 ? document.getElementById("prioridadTarea").value : document.getElementById("e_prioridadTarea").value;
-
-				let vector = [pos, ventanaContacto.ind, f, d, e, p];
-				let datos = { accion: ESCRIBIR_REGISTRO, hoja: "Tareas", pos: pos, vector: vector };
-				fetch(appFollowApp, { method: 'POST', body: JSON.stringify(datos) })
-					.then(res => res.text())
-					.then(text => {
-						showLoader(false);
-						let info = JSON.parse(text);
-						if (info.status === "OK") {
-							tareas = Array.isArray(info.matriz) ? info.matriz : [];
-							LimpiaTareas();
-							ListarTareas(ventanaContacto.ind);
-							renderizarInterfaz();
-						}
-					});
-			}
-
-			function ListarProformas() {
-				let tabla = document.getElementById("bodyProformas");
-				if (!tabla) return;
-				tabla.innerHTML = "";
-
-				if (!Array.isArray(proformas) || proformas.length <= 1) return;
-
-				let fConsec = (document.getElementById("filtroConsecutivoProforma")?.value || "").toLowerCase().trim();
-				let fCliente = (document.getElementById("filtroClienteProforma")?.value || "").toLowerCase().trim();
-				let fFecha = (document.getElementById("filtroFechaProforma")?.value || "").toLowerCase().trim();
-				let fMoneda = document.getElementById("filtroMonedaProforma")?.value || "";
-				let fEstado = document.getElementById("filtroEstadoProforma")?.value || "";
-				let fTotal = (document.getElementById("filtroTotalProforma")?.value || "").toLowerCase().trim();
-
-				let esConsulta = (usuarioSesion && usuarioSesion.rol === "Consulta");
-
-				for (let i = 1; i < proformas.length; i++) {
-					let pf = proformas[i];
-					if (!pf) continue;
-
-					let ind = Number(getVal(pf, 'ind', 'Ind'));
-					if (ind === 0) continue;
-
-					let numPf = getVal(pf, 'numProforma', 'numproforma', '# Proforma', 'NumeroProforma', 'numeroProforma', 'NumProforma', 'numeroproforma');
-					let fecha = getVal(pf, 'fecha', 'Fecha');
-					let moneda = getVal(pf, 'moneda', 'Moneda') || 'USD';
-					let totalVal = Number(getVal(pf, 'total', 'Total')).toFixed(2);
-					let estado = getVal(pf, 'estado', 'Estado') || 'Emitida';
-
-					let idEmp = Number(getVal(pf, 'idProspecto', 'idempresa', 'IndEmpresa'));
-					let empObj = Array.isArray(empresas) ? empresas.find(e => Number(getVal(e, 'ind')) === idEmp) : null;
-					let nombreEmp = empObj ? getVal(empObj, 'nombre') : "Cliente N/A";
-
-					if (fConsec && !numPf.toLowerCase().includes(fConsec)) continue;
-					if (fCliente && !nombreEmp.toLowerCase().includes(fCliente)) continue;
-					if (fFecha && !String(fecha).toLowerCase().includes(fFecha)) continue;
-					if (fMoneda && moneda !== fMoneda) continue;
-					if (fEstado && estado !== fEstado) continue;
-					if (fTotal && !totalVal.includes(fTotal)) continue;
-
-					let fila = document.createElement("tr");
-					fila.innerHTML = `
-						<td><b>${numPf}</b></td>
-						<td>${nombreEmp}</td>
-						<td>${String(fecha).slice(0, 10)}</td>
-						<td><span class="w3-tag w3-teal w3-round w3-tiny">${moneda}</span></td>
-						<td><span class="w3-tag w3-round w3-tiny ${estado === 'Aceptada' || estado === 'Facturada' ? 'w3-green' : (estado === 'Vencida' ? 'w3-red' : 'w3-blue')}">${estado}</span></td>
-						<td><b>$${totalVal}</b></td>
-						<td class="w3-center">
-							<button class="w3-button w3-teal w3-tiny" onclick="EditarProforma(${ind})">${esConsulta ? 'Ver' : 'Editar'}</button>
-							<button class="w3-button w3-teal w3-tiny w3-margin-left" onclick="ImprimirProforma(${ind})">PDF / Imprimir</button>
-						</td>
-					`;
-					tabla.appendChild(fila);
-				}
-			}
-
-			function CargarEmpresasProforma() {
-				let sel = document.getElementById("pf_empresa");
-				if (!sel) return;
-				sel.innerHTML = "<option value='-1'>-- Seleccionar Cliente --</option>";
-				if (Array.isArray(empresas)) {
-					for (let i = 1; i < empresas.length; i++) {
-						let ind = Number(getVal(empresas[i], 'ind'));
-						let nom = getVal(empresas[i], 'nombre');
-						sel.innerHTML += `<option value="${ind}">${nom}</option>`;
-					}
-				}
-			}
-
-			function CargarContactosProformaEmpresa() {
-				let idEmp = document.getElementById("pf_empresa").value;
-				let selC = document.getElementById("pf_contacto");
-				selC.innerHTML = "<option value='-1'>-- Seleccionar Contacto --</option>";
-
-				if (idEmp == -1 || !Array.isArray(contactos)) return;
-
-				for (let i = 1; i < contactos.length; i++) {
-					let c = contactos[i];
-					if (Number(getVal(c, 'indEmpresa')) === Number(idEmp)) {
-						let indC = Number(getVal(c, 'ind'));
-						let nomC = `${getVal(c, 'nombre')} ${getVal(c, 'apellido')} (${getVal(c, 'cargo', 'Cargo', 'Profesión/Cargo', 'Profesion/Cargo', 'Profesión / Cargo', 'cargo/profesion', 'Cargo / Profesión', 'Cargo/Profesión', 'profesion', 'Profesion')})`;
-						selC.innerHTML += `<option value="${indC}">${nomC}</option>`;
-					}
-				}
-			}
-
-			function CargarListasPreciosVentaProforma() {
-				let selLP = document.getElementById("pf_listaPrecios");
-				if (!selLP) return;
-				selLP.innerHTML = "<option value='0'>-- Lista General --</option>";
-				if (Array.isArray(listasPreciosVentas)) {
-					for (let i = 1; i < listasPreciosVentas.length; i++) {
-						let lp = listasPreciosVentas[i];
-						let ind = Number(getVal(lp, 'indLista', 'ind'));
-						let nom = getVal(lp, 'nombre', 'codigoLista');
-						let mon = getVal(lp, 'moneda');
-						selLP.innerHTML += `<option value="${ind}">[${mon}] ${nom}</option>`;
-					}
-				}
-			}
-
-			function AlCambiarMonedaOListaProforma() {
-				let selProd = document.getElementById("pf_selectorProducto");
-				if (!selProd) return;
-				selProd.innerHTML = "<option value=''>-- Seleccionar Producto Catálogo --</option>";
-
-				let idLista = document.getElementById("pf_listaPrecios").value;
-
-				if (Array.isArray(productosVentas)) {
-					for (let i = 1; i < productosVentas.length; i++) {
-						let p = productosVentas[i];
-						if (!p) continue;
-						let indP = Number(getVal(p, 'indProducto', 'ind'));
-						if (indP === 0) continue;
-
-						let ref = getVal(p, 'codigoRef');
-						let nom = getVal(p, 'nombre');
-
-						let precObj = Array.isArray(preciosProductosVentas) ?
-							preciosProductosVentas.find(pr => Number(getVal(pr, 'indProducto')) === indP && Number(getVal(pr, 'indLista')) === Number(idLista)) : null;
-
-						let precioVal = precObj ? Number(getVal(precObj, 'precio')) : 0;
-
-						let optJson = JSON.stringify({ indProducto: indP, indLista: idLista, codigoRef: ref, nombreProd: nom, precioUnitario: precioVal });
-						selProd.innerHTML += `<option value='${optJson}'>[${ref}] ${nom} ${precioVal > 0 ? '- $' + precioVal.toFixed(2) : ''}</option>`;
-					}
-				}
-			}
-
-			function CambiarTipoItemProforma() {
-				let tipo = document.getElementById("pf_tipoItem").value;
-				let wrapperCat = document.getElementById("wrapperProdCat");
-				let wrapperInl = document.getElementById("wrapperInl");
-
-				if (tipo === "INL") {
-					wrapperCat.style.display = "none";
-					wrapperInl.style.display = "block";
-					document.getElementById("pf_precioItem").value = "0.00";
-				} else {
-					wrapperCat.style.display = "block";
-					wrapperInl.style.display = "none";
-					AlSeleccionarProductoProforma();
-				}
-			}
-
-			function AlSeleccionarProductoProforma() {
-				let valStr = document.getElementById("pf_selectorProducto").value;
-				if (!valStr) return;
-				let obj = JSON.parse(valStr);
-				document.getElementById("pf_precioItem").value = obj.precioUnitario ? obj.precioUnitario.toFixed(2) : "0.00";
-				RecalcularItemTemporalProforma();
-			}
-
-			function RecalcularItemTemporalProforma() {
-				let cant = parseFloat(document.getElementById("pf_cantidadItem").value) || 1;
-				let prec = parseFloat(document.getElementById("pf_precioItem").value) || 0;
-				let mon = document.getElementById("pf_moneda").value;
-				document.getElementById("pf_totalItemPreview").value = `${mon} $${(cant * prec).toFixed(2)}`;
-			}
-
-			function AgregarItemAProforma() {
-				let tipo = document.getElementById("pf_tipoItem").value;
-				let cant = parseFloat(document.getElementById("pf_cantidadItem").value) || 1;
-				let prec = parseFloat(document.getElementById("pf_precioItem").value) || 0;
-
-				if (tipo === "INL") {
-					let nomInl = document.getElementById("pf_inlNombre").value.trim();
-					let descInl = document.getElementById("pf_inlDescripcion").value.trim();
-					if (!nomInl) {
-						showToast("Ingrese el nombre del ítem especial (INL)", "error");
-						return;
-					}
-					itemsProformaActual.push({
-						indProducto: 0,
-						indLista: 0,
-						codigoRef: "INL",
-						nombreProd: `${nomInl} ${descInl ? '(' + descInl + ')' : ''}`,
-						cantidad: cant,
-						precioUnitario: prec,
-						valorTotal: cant * prec
-					});
-				} else {
-					let selStr = document.getElementById("pf_selectorProducto").value;
-					if (!selStr) {
-						showToast("Seleccione un producto del catálogo", "error");
-						return;
-					}
-					let obj = JSON.parse(selStr);
-					itemsProformaActual.push({
-						indProducto: obj.indProducto,
-						indLista: Number(document.getElementById("pf_listaPrecios").value) || 0,
-						codigoRef: obj.codigoRef,
-						nombreProd: obj.nombreProd,
-						cantidad: cant,
-						precioUnitario: prec,
-						valorTotal: cant * prec
-					});
-				}
-
-				RenderizarItemsProforma();
-
-				// Reiniciar campos para agregar el siguiente ítem
-				document.getElementById("pf_tipoItem").value = "CATALOGO";
-				CambiarTipoItemProforma();
-				let selProd = document.getElementById("pf_selectorProducto");
-				if (selProd) selProd.selectedIndex = 0;
-				document.getElementById("pf_inlNombre").value = "";
-				document.getElementById("pf_inlDescripcion").value = "";
-				document.getElementById("pf_cantidadItem").value = "1";
-				document.getElementById("pf_precioItem").value = "0.00";
-				RecalcularItemTemporalProforma();
-			}
-
-			function EditarProforma(ind) {
-				ventanaProforma.ind = ind;
-				itemsProformaActual = [];
-				let esConsulta = (usuarioSesion && usuarioSesion.rol === "Consulta");
-
-				CargarEmpresasProforma();
-				CargarListasPreciosVentaProforma();
-
-				if (ind !== -1) {
-					let pf = Array.isArray(proformas) ? proformas.find(item => Number(getVal(item, 'ind', 'Ind')) === Number(ind)) : null;
-					if (pf) {
-						document.getElementById("pf_consecutivo").value = getVal(pf, 'numProforma', 'NumProforma', '# Proforma', 'numproforma', 'consecutivoProforma', 'NumeroProforma', 'numeroProforma', 'numeroproforma');
-						document.getElementById("pf_fecha").value = FechaEnInput(getVal(pf, 'fecha', 'Fecha'));
-						document.getElementById("pf_empresa").value = getVal(pf, 'idProspecto', 'idempresa', 'IndEmpresa');
-						
-						CargarContactosProformaEmpresa();
-						document.getElementById("pf_contacto").value = getVal(pf, 'idContacto', 'IndPersona') || -1;
-
-						document.getElementById("pf_moneda").value = getVal(pf, 'moneda', 'Moneda', 'Moneda operación') || "USD";
-						document.getElementById("pf_copUsd").value = getVal(pf, 'copUsd', 'COP/USD', 'COPUSD') || 4000;
-						document.getElementById("pf_vigencia").value = getVal(pf, 'vigencia', 'Vigencia') || 30;
-						document.getElementById("pf_estado").value = getVal(pf, 'estado', 'Estado') || "Emitida";
-						document.getElementById("pf_razonDescuento").value = getVal(pf, 'razonDescuento', 'Razón Descuento', 'RazonDescuento');
-						document.getElementById("pf_montoDescuento").value = getVal(pf, 'montoDescuento', 'Monto Descuento', 'MontoDescuento') || 0;
-						
-						// Recuperación consistente del IVA
-						let rawIva = getVal(pf, 'iva', 'IVA', 'Porcentaje IVA');
-						if (rawIva !== "" && rawIva !== null && rawIva !== undefined) {
-							let valIva = parseFloat(rawIva);
-							if (!isNaN(valIva)) {
-								document.getElementById("pf_porcentajeIva").value = (valIva <= 1 && valIva > 0) ? Math.round(valIva * 100) : valIva;
-							} else {
-								document.getElementById("pf_porcentajeIva").value = 19;
-							}
-						} else {
-							document.getElementById("pf_porcentajeIva").value = 19;
-						}
-
-						// Recuperación consistente del porcentaje de Retefuente
-						let rawRet = getVal(pf, 'retefuente', 'Retefuente', 'Porcentaje Retefuente');
-						if (rawRet !== "" && rawRet !== null && rawRet !== undefined) {
-							let valRet = parseFloat(rawRet);
-							if (!isNaN(valRet)) {
-								document.getElementById("pf_porcentajeRetefuente").value = (valRet <= 1 && valRet > 0) ? (valRet * 100) : valRet;
-							} else {
-								document.getElementById("pf_porcentajeRetefuente").value = 0;
-							}
-						} else {
-							document.getElementById("pf_porcentajeRetefuente").value = 0;
-						}
-
-						// Recuperación consistente de Observaciones
-						document.getElementById("pf_observaciones").value = getVal(pf, 'observaciones', 'Observaciones');
-
-						if (Array.isArray(detalleProformas)) {
-							for (let i = 0; i < detalleProformas.length; i++) {
-								let d = detalleProformas[i];
-								if (!d) continue;
-								if (Number(getVal(d, 'ind', 'Ind')) === 0) continue;
-								if (Number(getVal(d, 'indProforma', 'IndProforma')) === Number(ind)) {
-									itemsProformaActual.push({
-										indProducto: Number(getVal(d, 'indProducto', 'IndProducto')),
-										indLista: Number(getVal(d, 'indLista', 'IndLista')),
-										codigoRef: getVal(d, 'codigoRef', 'CodigoRef'),
-										nombreProd: getVal(d, 'nombreProd', 'NombreProducto'),
-										cantidad: Number(getVal(d, 'cantidad', 'Cantidad')),
-										precioUnitario: Number(getVal(d, 'precioUnitario', 'PrecioUnitario')),
-										valorTotal: Number(getVal(d, 'valorTotal', 'ValorTotal'))
-									});
-								}
-							}
-						}
-					}
-				} else {
-					if (esConsulta) return;
-
-					// Calcular consecutivo basándose en el valor máximo de las proformas anteriores
-					let anioActual = new Date().getFullYear();
-					let maxNum = 0;
-					let tienePrefijoProf = false;
-
-					if (Array.isArray(proformas) && proformas.length > 1) {
-						for (let i = 1; i < proformas.length; i++) {
-							let numP = getVal(proformas[i], 'numProforma', 'NumProforma', '# Proforma', 'numproforma', 'consecutivoProforma', 'NumeroProforma', 'numeroProforma', 'numeroproforma');
-							if (numP) {
-								if (numP.toUpperCase().startsWith("PROF-")) tienePrefijoProf = true;
-								let match = numP.match(/(\d+)\s*$/);
-								if (match) {
-									let valNum = parseInt(match[1], 10);
-									if (!isNaN(valNum) && valNum > maxNum) {
-										maxNum = valNum;
-									}
-								}
-							}
-						}
-					}
-
-					let nuevoNumSeq = maxNum + 1;
-					let padNum = String(nuevoNumSeq).padStart(3, '0');
-					
-					if (tienePrefijoProf) {
-						document.getElementById("pf_consecutivo").value = `PROF-${anioActual}-${padNum}`;
-					} else {
-						document.getElementById("pf_consecutivo").value = `${anioActual}-${padNum}`;
-					}
-
-					document.getElementById("pf_fecha").value = FechaEnInput(new Date());
-					document.getElementById("pf_moneda").value = "USD";
-					document.getElementById("pf_copUsd").value = 4000;
-					document.getElementById("pf_vigencia").value = 30;
-					document.getElementById("pf_estado").value = "Emitida";
-					document.getElementById("pf_razonDescuento").value = "";
-					document.getElementById("pf_montoDescuento").value = 0;
-					document.getElementById("pf_porcentajeIva").value = 19;
-					document.getElementById("pf_porcentajeRetefuente").value = 0;
-					document.getElementById("pf_observaciones").value = "";
-				}
-
-				AlCambiarMonedaOListaProforma();
-				RenderizarItemsProforma();
-				document.getElementById("modalProforma").style.display = "block";
-			}
-
-			function RenderizarItemsProforma() {
-				let tabla = document.getElementById("bodyItemsProforma");
-				if (!tabla) return;
-				tabla.innerHTML = "";
-
-				let esConsulta = (usuarioSesion && usuarioSesion.rol === "Consulta");
-
-				itemsProformaActual.forEach((item, index) => {
-					let fila = `<tr>
-						<td>${index + 1}</td>
-						<td><b>${item.codigoRef}</b></td>
-						<td>${item.nombreProd}</td>
-						<td>
-							${esConsulta ? item.cantidad : `<input type="number" min="1" class="w3-input w3-border w3-round w3-tiny" style="width:70px;" value="${item.cantidad}" onchange="ActualizarCantidadItemProforma(${index}, this.value)">`}
-						</td>
-						<td>
-							${esConsulta ? '$' + item.precioUnitario.toFixed(2) : `<input type="number" step="0.01" class="w3-input w3-border w3-round w3-tiny" style="width:90px;" value="${item.precioUnitario.toFixed(2)}" onchange="ActualizarPrecioItemProforma(${index}, this.value)">`}
-						</td>
-						<td><b>$${item.valorTotal.toFixed(2)}</b></td>
-						<td class="w3-center">
-							${esConsulta ? '-' : `<button class="w3-button w3-red w3-tiny w3-round" onclick="EliminarItemProforma(${index})">✕</button>`}
-						</td>
-					</tr>`;
-					tabla.innerHTML += fila;
-				});
-
-				CalcularTotalesProforma();
-			}
-
-			function ActualizarCantidadItemProforma(index, nuevaCant) {
-				let cant = parseFloat(nuevaCant) || 1;
-				itemsProformaActual[index].cantidad = cant;
-				itemsProformaActual[index].valorTotal = cant * itemsProformaActual[index].precioUnitario;
-				RenderizarItemsProforma();
-			}
-
-			function ActualizarPrecioItemProforma(index, nuevoPrecio) {
-				let pu = parseFloat(nuevoPrecio) || 0;
-				itemsProformaActual[index].precioUnitario = pu;
-				itemsProformaActual[index].valorTotal = itemsProformaActual[index].cantidad * pu;
-				RenderizarItemsProforma();
-			}
-
-			function EliminarItemProforma(index) {
-				itemsProformaActual.splice(index, 1);
-				RenderizarItemsProforma();
-			}
-
-			function CalcularTotalesProforma() {
-				let subtotal1 = itemsProformaActual.reduce((acc, i) => acc + i.valorTotal, 0);
-				let descMonto = parseFloat(document.getElementById("pf_montoDescuento").value) || 0;
-				let pctIva = (parseFloat(document.getElementById("pf_porcentajeIva").value) || 0) / 100;
-				let pctRet = (parseFloat(document.getElementById("pf_porcentajeRetefuente").value) || 0) / 100;
-				let mon = document.getElementById("pf_moneda").value;
-
-				let subtotalNeto = Math.max(0, subtotal1 - descMonto);
-				let montoIva = subtotalNeto * pctIva;
-				let montoRetefuente = subtotalNeto * pctRet;
-				let totalFinal = subtotalNeto + montoIva - montoRetefuente;
-
-				document.getElementById("lblSubtotalProforma").innerHTML = `${mon} $${subtotal1.toFixed(2)}`;
-				document.getElementById("lblDescuentoProforma").innerHTML = `${mon} $${descMonto.toFixed(2)}`;
-				document.getElementById("lblIvaProforma").innerHTML = `${mon} $${montoIva.toFixed(2)}`;
-				document.getElementById("lblTotalProforma").innerHTML = `<b>${mon} $${totalFinal.toFixed(2)}</b>`;
-			}
-
-			function GuardarProforma() {
-				let numPf = document.getElementById("pf_consecutivo").value.trim();
-				let fecha = document.getElementById("pf_fecha").value;
-				let idEmp = document.getElementById("pf_empresa").value;
-				let idCont = document.getElementById("pf_contacto").value;
-
-				if (!numPf || !fecha || idEmp == -1 || itemsProformaActual.length === 0) {
-					showToast("Complete los datos requeridos y agregue al menos un ítem.", "error");
-					return;
-				}
-
-				let subtotal1 = itemsProformaActual.reduce((acc, i) => acc + i.valorTotal, 0);
-				let descMonto = parseFloat(document.getElementById("pf_montoDescuento").value) || 0;
-				let pctIva = (parseFloat(document.getElementById("pf_porcentajeIva").value) || 0) / 100;
-				let pctRet = (parseFloat(document.getElementById("pf_porcentajeRetefuente").value) || 0) / 100;
-				let subtotalNeto = Math.max(0, subtotal1 - descMonto);
-				let montoIva = subtotalNeto * pctIva;
-				let totalFinal = subtotalNeto + montoIva;
-
-				let indPf = ventanaProforma.ind;
-				let vectorPf = [
-					indPf,
-					numPf,
-					fecha,
-					idEmp,
-					idCont,
-					document.getElementById("pf_moneda").value,
-					parseFloat(document.getElementById("pf_copUsd").value) || 4000,
-					4300,
-					document.getElementById("pf_vigencia").value,
-					document.getElementById("pf_razonDescuento").value,
-					descMonto,
-					pctRet,
-					pctIva,
-					subtotal1,
-					montoIva,
-					totalFinal,
-					document.getElementById("pf_estado").value,
-					usuarioSesion ? usuarioSesion.nombre : 'Usuario App',
-					document.getElementById("pf_observaciones").value
-				];
-
-				showLoader(true, "Guardando Proforma en Google Sheets...");
-				let datos = {
-					accion: GUARDAR_ORDEN_COMPLETA,
-					hoja: "Proformas",
-					pos: indPf,
-					proforma: vectorPf,
-					detalles: itemsProformaActual
-				};
-
-				fetch(appFollowApp, { method: 'POST', body: JSON.stringify(datos) })
-					.then(res => res.text())
-					.then(text => {
-						showLoader(false);
-						document.getElementById("modalProforma").style.display = "none";
-						showToast("Proforma registrada con éxito", "success");
-						CargarTodo();
-					})
-					.catch(err => {
-						showLoader(false);
-						showToast("Error de conexión al servidor", "error");
-					});
-			}
-
-			function ImprimirProforma(indPf) {
-				let pf = Array.isArray(proformas) ? proformas.find(item => Number(getVal(item, 'ind', 'Ind')) === Number(indPf)) : null;
-				if (!pf) return;
-
-				let idEmp = Number(getVal(pf, 'idProspecto', 'idempresa', 'IndEmpresa'));
-				let empObj = Array.isArray(empresas) ? empresas.find(e => Number(getVal(e, 'ind')) === idEmp) : null;
-				let mon = getVal(pf, 'moneda', 'Moneda', 'Moneda operación') || 'USD';
-				let numProformaStr = getVal(pf, 'numProforma', 'NumProforma', '# Proforma', 'numproforma', 'consecutivoProforma', 'NumeroProforma', 'numeroProforma', 'numeroproforma');
-				let fechaStr = String(getVal(pf, 'fecha', 'Fecha')).slice(0, 10);
-
-				let clientInfoHtml = empObj ? `<b>${getVal(empObj, 'nombre')}</b><br>
-					NIT/ID: ${getVal(empObj, 'identificacion', 'Identificacion', 'Identificación', 'id', 'ID', 'nit', 'NIT')}<br>
-					Ciudad: ${getVal(empObj, 'ciudad')}, ${getVal(empObj, 'departamento')}<br>
-					Dirección: ${getVal(empObj, 'direccion')}` : "Cliente N/A";
-
-				let termsInfoHtml = `<b>Moneda:</b> ${mon}<br>
-					<b>Vigencia:</b> ${getVal(pf, 'vigencia', 'Vigencia')} Días<br>
-					<b>Estado:</b> ${getVal(pf, 'estado', 'Estado')}<br>
-					<b>Responsable:</b> ${getVal(pf, 'responsable', 'Responsable')}`;
-
-				let rowsHtml = "";
-				let subtotalAcc = 0;
-				let posCount = 1;
-
-				if (Array.isArray(detalleProformas)) {
-					for (let i = 0; i < detalleProformas.length; i++) {
-						let d = detalleProformas[i];
-						if (!d) continue;
-						if (Number(getVal(d, 'ind', 'Ind')) === 0) continue;
-						if (Number(getVal(d, 'indProforma', 'IndProforma')) === Number(indPf)) {
-							let pu = Number(getVal(d, 'precioUnitario', 'PrecioUnitario'));
-							let vt = Number(getVal(d, 'valorTotal', 'ValorTotal'));
-							subtotalAcc += vt;
-
-							rowsHtml += `<tr>
-								<td style="text-align:center;">${posCount++}</td>
-								<td>${getVal(d, 'codigoRef', 'CodigoRef')}</td>
-								<td>${getVal(d, 'nombreProd', 'NombreProducto')}</td>
-								<td style="text-align:center;">${getVal(d, 'cantidad', 'Cantidad')}</td>
-								<td style="text-align:right;">${mon} $${pu.toFixed(2)}</td>
-								<td style="text-align:right;">${mon} $${vt.toFixed(2)}</td>
-							</tr>`;
-						}
-					}
-				}
-
-				let mIva = Number(getVal(pf, 'totalIVA', 'TotalIVA', 'IVA')) || 0;
-				let mTotal = Number(getVal(pf, 'total', 'Total')) || subtotalAcc;
-				let obsTxt = getVal(pf, 'observaciones', 'Observaciones') || "Sin observaciones adicionales.";
-
-				// Abrir documento imprimible independiente en una nueva ventana/pestaña
-				let printWindow = window.open('', '_blank');
-				if (!printWindow) {
-					showToast("Por favor permita las ventanas emergentes (pop-ups) para abrir la impresión.", "error");
-					return;
-				}
-
-				let printDocumentHtml = `<!DOCTYPE html>
-<html lang="es">
-<head>
-	<meta charset="UTF-8">
-	<title>Proforma Comercial ${numProformaStr}</title>
-	<style>
-		@page {
-			size: letter;
-			margin: 15mm;
-		}
-		body {
-			font-family: Arial, sans-serif;
-			color: #333;
-			margin: 0;
-			padding: 20px;
-			background: #fff;
-			-webkit-print-color-adjust: exact !important;
-			print-color-adjust: exact !important;
-		}
-		.toolbar {
-			background: #008080;
-			color: white;
-			padding: 12px 20px;
-			margin-bottom: 25px;
-			border-radius: 6px;
-			display: flex;
-			justify-content: space-between;
-			align-items: center;
-			box-shadow: 0 2px 5px rgba(0,0,0,0.15);
-		}
-		.btn {
-			background: #ffffff;
-			color: #008080;
-			border: none;
-			padding: 8px 18px;
-			border-radius: 4px;
-			cursor: pointer;
-			font-size: 14px;
-			font-weight: bold;
-		}
-		.btn-close {
-			background: #e53935;
-			color: #ffffff;
-			margin-left: 10px;
-		}
-		.header-table {
-			width: 100%;
-			border-bottom: 3px solid #008080;
-			padding-bottom: 12px;
-			margin-bottom: 20px;
-		}
-		.info-table {
-			width: 100%;
-			margin-bottom: 20px;
-			font-size: 13px;
-		}
-		.items-table {
-			width: 100%;
-			border-collapse: collapse;
-			margin-top: 15px;
-			font-size: 13px;
-		}
-		.items-table th {
-			background-color: #008080 !important;
-			color: white !important;
-			padding: 8px;
-			text-align: left;
-		}
-		.items-table td {
-			padding: 8px;
-			border: 1px solid #ddd;
-		}
-		.items-table tr {
-			page-break-inside: avoid;
-			break-inside: avoid;
-		}
-		.totals-row {
-			background-color: #f9f9f9;
-		}
-		.prevent-break {
-			page-break-inside: avoid;
-			break-inside: avoid;
-		}
-		@media print {
-			.toolbar { display: none !important; }
-			body { padding: 0 !important; }
-		}
-	</style>
-</head>
-<body>
-	<div class="toolbar">
-		<span><b>Cotización / Proforma Comercial: ${numProformaStr}</b></span>
-		<div>
-			<button class="btn" onclick="window.print()">🖨️ Imprimir / Guardar PDF</button>
-			<button class="btn btn-close" onclick="window.close()">✖ Cerrar</button>
-		</div>
-	</div>
-
-	<table class="header-table prevent-break">
-		<tr>
-			<td>
-				<h2 style="color: #008080; margin: 0; font-weight: bold;">TECNOPTIX S.A.S.</h2>
-				<small>NIT: 900.338.198-6 • División de Ventas y Proyectos</small>
-			</td>
-			<td style="text-align: right;">
-				<h3 style="margin: 0; color: #444; font-weight: bold;">COTIZACIÓN / PROFORMA</h3>
-				<b>Proforma #: </b><span>${numProformaStr}</span><br>
-				<b>Fecha: </b><span>${fechaStr}</span>
-			</td>
-		</tr>
-	</table>
-
-	<table class="info-table prevent-break">
-		<tr>
-			<td style="width: 50%; vertical-align: top; padding-right: 15px;">
-				<h4 style="color: #008080; margin-bottom: 6px; border-bottom: 1px solid #ddd;">CLIENTE / EMPRESA:</h4>
-				<div>${clientInfoHtml}</div>
-			</td>
-			<td style="width: 50%; vertical-align: top; padding-left: 15px;">
-				<h4 style="color: #008080; margin-bottom: 6px; border-bottom: 1px solid #ddd;">CONDICIONES COMERCIALES:</h4>
-				<div>${termsInfoHtml}</div>
-			</td>
-		</tr>
-	</table>
-
-	<table class="items-table">
-		<thead>
-			<tr>
-				<th style="width: 5%;">#</th>
-				<th style="width: 20%;">Código Ref</th>
-				<th style="width: 40%;">Descripción del Producto / Servicio</th>
-				<th style="width: 10%; text-align:center;">Cant</th>
-				<th style="width: 12.5%; text-align:right;">Precio Unit.</th>
-				<th style="width: 12.5%; text-align:right;">Total</th>
-			</tr>
-		</thead>
-		<tbody>
-			${rowsHtml}
-		</tbody>
-		<tfoot>
-			<tr class="totals-row prevent-break">
-				<td colspan="5" style="text-align: right; font-weight: bold;">SUBTOTAL:</td>
-				<td style="text-align: right;">${mon} $${subtotalAcc.toFixed(2)}</td>
-			</tr>
-			<tr class="totals-row prevent-break">
-				<td colspan="5" style="text-align: right; font-weight: bold;">IVA / IMPUESTOS:</td>
-				<td style="text-align: right;">${mon} $${mIva.toFixed(2)}</td>
-			</tr>
-			<tr class="totals-row prevent-break">
-				<td colspan="5" style="text-align: right; font-weight: bold; font-size: 14px;">TOTAL OFERTA:</td>
-				<td style="font-weight: bold; text-align: right; font-size: 14px; color: #008080;">${mon} $${mTotal.toFixed(2)}</td>
-			</tr>
-		</tfoot>
-	</table>
-
-	<div style="margin-top: 25px; font-size: 12px; color: #555;" class="prevent-break">
-		<b>Observaciones & Instrucciones de Pago:</b>
-		<p style="margin: 6px 0 0 0; white-space: pre-wrap;">${obsTxt}</p>
-	</div>
-
-	<div style="margin-top: 45px; font-size: 13px;" class="prevent-break">
-		<table style="width:100%;">
-			<tr>
-				<td style="width: 50%;">
-					<br><br>
-					________________________________________<br>
-					<b>Asesor Comercial Responsable</b><br>
-					Tecnoptix S.A.S.
-				</td>
-				<td style="width: 50%; text-align: right;">
-					<br><br>
-					________________________________________<br>
-					<b>Aceptado por el Cliente</b>
-				</td>
-			</tr>
-		</table>
-	</div>
-</body>
-</html>`;
-
-				printWindow.document.open();
-				printWindow.document.write(printDocumentHtml);
-				printWindow.document.close();
-			}
-
-			function ListarProductosVentas() {
-				let tabla = document.getElementById("bodyProductosVentas");
-				if (!tabla) return;
-				tabla.innerHTML = "";
-
-				if (!Array.isArray(productosVentas) || productosVentas.length <= 1) return;
-
-				for (let i = 1; i < productosVentas.length; i++) {
-					let p = productosVentas[i];
-					if (!p) continue;
-					let ind = Number(getVal(p, 'indProducto', 'ind', 'Ind'));
-					if (ind === 0) continue;
-
-					let fila = `<tr>
-						<td><b>${getVal(p, 'codigoRef', 'Referencia')}</b></td>
-						<td>${getVal(p, 'nombre', 'NombreProducto')}</td>
-						<td><span class="w3-badge w3-green w3-tiny">${getVal(p, 'estado', 'Estado') || 'Activo'}</span></td>
-						<td class="w3-center"><button class="w3-button w3-teal w3-tiny" onclick="EditarProductoVenta(${ind})">Editar</button></td>
-					</tr>`;
-					tabla.innerHTML += fila;
-				}
-			}
-
-			function EditarProductoVenta(ind) {
-				ventanaProductoVenta.ind = ind;
-				if (ind !== -1) {
-					let p = Array.isArray(productosVentas) ? productosVentas.find(item => Number(getVal(item, 'indProducto', 'ind', 'Ind')) === Number(ind)) : null;
-					if (p) {
-						document.getElementById("pv_codigoRef").value = getVal(p, 'codigoRef', 'Referencia');
-						document.getElementById("pv_nombre").value = getVal(p, 'nombre', 'NombreProducto');
-						document.getElementById("pv_descripcion").value = getVal(p, 'descripcion', 'Descripcion');
-						document.getElementById("pv_estado").value = getVal(p, 'estado', 'Estado') || 'Activo';
-					}
-				} else {
-					document.getElementById("pv_codigoRef").value = "";
-					document.getElementById("pv_nombre").value = "";
-					document.getElementById("pv_descripcion").value = "";
-					document.getElementById("pv_estado").value = "Activo";
-				}
-				document.getElementById("modalProductoVenta").style.display = "block";
-			}
-
-			function GuardarProductoVenta() {
-				let cod = document.getElementById("pv_codigoRef").value.trim();
-				let nom = document.getElementById("pv_nombre").value.trim();
-
-				if (!cod || !nom) {
-					showToast("Ingrese el código y el nombre del producto", "error");
-					return;
-				}
-
-				let ind = ventanaProductoVenta.ind;
-				showLoader(true, "Guardando producto...");
-
-				let vector = [ind, cod, nom, document.getElementById("pv_descripcion").value, document.getElementById("pv_estado").value];
-				let datos = { accion: ESCRIBIR_REGISTRO, hoja: "ProductosVentas", pos: ind, vector: vector };
-
-				fetch(appFollowApp, { method: 'POST', body: JSON.stringify(datos) })
-					.then(res => res.text())
-					.then(text => {
-						showLoader(false);
-						document.getElementById("modalProductoVenta").style.display = "none";
-						showToast("Producto de venta guardado", "success");
-						CargarTodo();
-					})
-					.catch(err => {
-						showLoader(false);
-						showToast("Error de conexión al servidor", "error");
-					});
-			}
-
-			function ListarListasPreciosVentas() {
-				let tabla = document.getElementById("bodyListasPreciosVentas");
-				if (!tabla) return;
-				tabla.innerHTML = "";
-
-				if (!Array.isArray(listasPreciosVentas) || listasPreciosVentas.length <= 1) return;
-
-				for (let i = 1; i < listasPreciosVentas.length; i++) {
-					let lp = listasPreciosVentas[i];
-					if (!lp) continue;
-					let ind = Number(getVal(lp, 'indLista', 'ind', 'Ind'));
-					if (ind === 0) continue;
-
-					let fila = `<tr>
-						<td><b>${getVal(lp, 'codigoLista', 'CodigoLista')}</b></td>
-						<td>${getVal(lp, 'nombre', 'Nombre')}</td>
-						<td><span class="w3-tag w3-teal w3-round w3-tiny">${getVal(lp, 'moneda', 'Moneda')}</span></td>
-						<td class="w3-center"><button class="w3-button w3-teal w3-tiny" onclick="showToast('Lista Activa', 'info')">Ver</button></td>
-					</tr>`;
-					tabla.innerHTML += fila;
-				}
-			}
-
-			function ListarProveedores() {
-				let tabla = document.getElementById("bodyProveedores");
-				if (!tabla) return;
-				tabla.innerHTML = "";
-
-				if (!Array.isArray(proveedores) || proveedores.length <= 1) return;
-
-				let fNom = (document.getElementById("filtroNombreProveedor")?.value || "").toLowerCase().trim();
-				let fCon = (document.getElementById("filtroContactoProveedor")?.value || "").toLowerCase().trim();
-				let fCor = (document.getElementById("filtroCorreoProveedor")?.value || "").toLowerCase().trim();
-				let fWsp = (document.getElementById("filtroWhatsAppProveedor")?.value || "").toLowerCase().trim();
-				let fBnc = (document.getElementById("filtroBancoProveedor")?.value || "").toLowerCase().trim();
-
-				let esConsulta = (usuarioSesion && usuarioSesion.rol === "Consulta");
-				for (let i = 1; i < proveedores.length; i++) {
-					let p = proveedores[i];
-					if (!p) continue;
-					let ind = Number(getVal(p, 'ind'));
-					if (ind === 0) continue;
-
-					let nom = getVal(p, 'nombre');
-					let con = getVal(p, 'personaContacto');
-					let cor = getVal(p, 'correo');
-					let wsp = getVal(p, 'whatsApp');
-					let bnc = getVal(p, 'banco');
-
-					if (fNom && !nom.toLowerCase().includes(fNom)) continue;
-					if (fCon && !con.toLowerCase().includes(fCon)) continue;
-					if (fCor && !cor.toLowerCase().includes(fCor)) continue;
-					if (fWsp && !wsp.toLowerCase().includes(fWsp)) continue;
-					if (fBnc && !bnc.toLowerCase().includes(fBnc)) continue;
-
-					let fila = document.createElement("tr");
-					fila.innerHTML = `
-						<td>${nom}</td>
-						<td>${con}</td>
-						<td>${cor}</td>
-						<td>${wsp}</td>
-						<td>${bnc}</td>
-						<td class="w3-center">
-							<button class="${esConsulta ? 'w3-button w3-blue w3-tiny' : 'w3-button w3-teal w3-tiny'}" onclick="EditarProveedor(${ind})">${esConsulta ? 'Ver' : 'Editar'}</button>
-						</td>
-					`;
-					tabla.appendChild(fila);
-				}
-			}
-
-			function EditarProveedor(ind) {
-				ventanaProveedor.ind = ind;
-				let controles = document.getElementsByClassName("modalProveedor");
-				let boton = document.getElementById("guardarProveedor");
-				let esConsulta = (usuarioSesion && usuarioSesion.rol === "Consulta");
-
-				if (ind !== -1) {
-					let p = Array.isArray(proveedores) ? proveedores.find(item => Number(getVal(item, 'ind')) === Number(ind)) : null;
-					if (p) {
-						document.getElementById("p_nombre").value = getVal(p, 'nombre');
-						document.getElementById("p_direccion").value = getVal(p, 'direccion');
-						document.getElementById("p_personaContacto").value = getVal(p, 'personaContacto');
-						document.getElementById("p_correo").value = getVal(p, 'correo');
-						document.getElementById("p_whatsApp").value = getVal(p, 'whatsApp');
-						document.getElementById("p_cuentaPago").value = getVal(p, 'cuentaPago');
-						document.getElementById("p_banco").value = getVal(p, 'banco');
-						document.getElementById("p_swift").value = getVal(p, 'swift');
-						document.getElementById("p_direccionBanco").value = getVal(p, 'direccionBanco');
-					}
-					for (let i = 0; i < controles.length; i++) controles[i].disabled = true;
-					if (boton) {
-						boton.style.display = esConsulta ? "none" : "block";
-						boton.innerHTML = "Editar";
-						boton.onclick = () => HabilitarProveedor(ind);
-					}
-				} else {
-					if (esConsulta) return;
-					for (let i = 0; i < controles.length; i++) {
-						controles[i].value = "";
-						controles[i].disabled = false;
-					}
-					if (boton) {
-						boton.style.display = "block";
-						boton.innerHTML = "Guardar";
-						boton.onclick = () => GuardarProveedor(-1);
-					}
-				}
-				document.getElementById("modalProveedor").style.display = "block";
-			}
-
-			function HabilitarProveedor(ind) {
-				let controles = document.getElementsByClassName("modalProveedor");
-				for (let i = 0; i < controles.length; i++) controles[i].disabled = false;
-				let boton = document.getElementById("guardarProveedor");
-				boton.innerHTML = "Actualizar";
-				boton.onclick = () => GuardarProveedor(ind);
-			}
-
-			function GuardarProveedor(ind) {
-				showLoader(true, ind !== -1 ? "Actualizando Proveedor..." : "Registrando Proveedor...");
-				let vector = [
-					ind,
-					document.getElementById("p_nombre").value,
-					document.getElementById("p_direccion").value,
-					document.getElementById("p_personaContacto").value,
-					document.getElementById("p_correo").value,
-					document.getElementById("p_whatsApp").value,
-					document.getElementById("p_cuentaPago").value,
-					document.getElementById("p_banco").value,
-					document.getElementById("p_swift").value,
-					document.getElementById("p_direccionBanco").value
-				];
-				let datos = { accion: ESCRIBIR_REGISTRO, hoja: "Proveedores", pos: ind, vector: vector };
-				fetch(appFollowApp, { method: 'POST', body: JSON.stringify(datos) })
-					.then(res => res.text())
-					.then(text => {
-						showLoader(false);
-						let info = JSON.parse(text);
-						if (info.status === "OK") {
-							proveedores = Array.isArray(info.matriz) ? info.matriz : [];
-							ListarProveedores();
-							showToast("Proveedor guardado correctamente", "success");
-							document.getElementById("modalProveedor").style.display = "none";
-						}
-					});
-			}
-
-			function ListarOrdenes() {
-				let tabla = document.getElementById("bodyOrdenes");
-				if (!tabla) return;
-				tabla.innerHTML = "";
-
-				if (!Array.isArray(ordenesCompra) || ordenesCompra.length <= 1) return;
-
-				let fConsec = (document.getElementById("filtroConsecutivoOrden")?.value || "").toLowerCase().trim();
-				let fProv = (document.getElementById("filtroProveedorOrden")?.value || "").toLowerCase().trim();
-				let fFecha = (document.getElementById("filtroFechaOrden")?.value || "").toLowerCase().trim();
-				let fFlete = document.getElementById("filtroFleteOrden")?.value || "";
-				let fValor = (document.getElementById("filtroValorOrden")?.value || "").toLowerCase().trim();
-
-				let esConsulta = (usuarioSesion && usuarioSesion.rol === "Consulta");
-
-				for (let i = 1; i < ordenesCompra.length; i++) {
-					let o = ordenesCompra[i];
-					if (!o) continue;
-
-					let ind = Number(getVal(o, 'ind'));
-					if (ind === 0) continue;
-
-					let indP = Number(getVal(o, 'indProveedor'));
-					let p = Array.isArray(proveedores) ? proveedores.find(item => Number(getVal(item, 'ind')) === indP) : null;
-					let nomP = p ? getVal(p, 'nombre') : "N/A";
-					let consec = getVal(o, 'consecutivoOrden');
-					let fecha = getVal(o, 'fechaOrden');
-					let flete = getVal(o, 'incluyeFlete');
-					let val = Number(getVal(o, 'valorTotal')).toFixed(2);
-
-					if (fConsec && !consec.toLowerCase().includes(fConsec)) continue;
-					if (fProv && !nomP.toLowerCase().includes(fProv)) continue;
-					if (fFecha && !String(fecha).toLowerCase().includes(fFecha)) continue;
-					if (fFlete && flete !== fFlete) continue;
-					if (fValor && !val.includes(fValor)) continue;
-
-					let fila = document.createElement("tr");
-					fila.innerHTML = `
-						<td><b>${consec}</b></td>
-						<td>${nomP}</td>
-						<td>${fecha}</td>
-						<td>${flete}</td>
-						<td>$${val}</td>
-						<td class="w3-center">
-							<button class="${esConsulta ? 'w3-button w3-blue w3-tiny' : 'w3-button w3-teal w3-tiny'}" onclick="EditarOrden(${ind})">${esConsulta ? 'Ver' : 'Editar'}</button>
-						</td>
-					`;
-					tabla.appendChild(fila);
-				}
-			}
-
-			function EditarOrden(ind) {
-				ventanaOrden.ind = ind;
-				itemsPOActual = [];
-				let esConsulta = (usuarioSesion && usuarioSesion.rol === "Consulta");
-
-				let selProv = document.getElementById("po_proveedor");
-				selProv.innerHTML = "<option value=''>-- Seleccionar Proveedor --</option>";
-				if (Array.isArray(proveedores) && proveedores.length > 1) {
-					for (let i = 1; i < proveedores.length; i++) {
-						let p = proveedores[i];
-						if (!p) continue;
-						let indP = Number(getVal(p, 'ind'));
-						selProv.innerHTML += `<option value="${indP}">${getVal(p, 'nombre')}</option>`;
-					}
-				}
-
-				if (ind !== -1) {
-					let o = Array.isArray(ordenesCompra) ? ordenesCompra.find(item => Number(getVal(item, 'ind')) === Number(ind)) : null;
-					if (o) {
-						selProv.value = getVal(o, 'indProveedor');
-						document.getElementById("po_consecutivo").value = getVal(o, 'consecutivoOrden');
-						document.getElementById("po_fecha").value = FechaEnInput(getVal(o, 'fechaOrden'));
-						document.getElementById("po_incluyeFlete").checked = getVal(o, 'incluyeFlete') === "SI";
-						document.getElementById("po_observaciones").value = getVal(o, 'observaciones');
-					}
-				} else {
-					if (esConsulta) return;
-					document.getElementById("po_consecutivo").value = "PO-" + new Date().getFullYear() + "-" + (ordenesCompra.length);
-					document.getElementById("po_fecha").value = FechaEnInput(new Date());
-					document.getElementById("po_incluyeFlete").checked = false;
-					document.getElementById("po_observaciones").value = "";
-				}
-
-				document.getElementById("modalOrden").style.display = "block";
-			}
-
-			function ListarUsuarios() {
-				let tabla = document.getElementById("bodyUsuarios");
-				if (!tabla) return;
-				tabla.innerHTML = "";
-
-				if (!Array.isArray(usuarios) || usuarios.length <= 1) return;
-
-				for (let i = 1; i < usuarios.length; i++) {
-					let u = usuarios[i];
-					if (!u) continue;
-					let ind = Number(getVal(u, 'ind'));
-					if (ind === 0) continue;
-
-					let fila = document.createElement("tr");
-					fila.innerHTML = `
-						<td><b>${getVal(u, 'usuario')}</b></td>
-						<td>${getVal(u, 'nombre')}</td>
-						<td><span class="w3-tag w3-teal w3-round">${getVal(u, 'rol')}</span></td>
-						<td><span class="w3-badge ${getVal(u, 'estado') === 'Activo' ? 'w3-green' : 'w3-red'}">${getVal(u, 'estado') || 'Activo'}</span></td>
-						<td class="w3-center"><button class="w3-button w3-teal w3-tiny" onclick="EditarUsuario(${ind})">Editar</button></td>
-					`;
-					tabla.appendChild(fila);
-				}
-			}
-
-			function EditarUsuario(ind) {
-				ventanaUsuario.ind = ind;
-				if (ind !== -1) {
-					let u = Array.isArray(usuarios) ? usuarios.find(item => Number(getVal(item, 'ind')) === Number(ind)) : null;
-					if (u) {
-						document.getElementById("u_usuario").value = getVal(u, 'usuario');
-						document.getElementById("u_clave").value = getVal(u, 'clave');
-						document.getElementById("u_nombre").value = getVal(u, 'nombre');
-						document.getElementById("u_rol").value = getVal(u, 'rol');
-						document.getElementById("u_estado").value = getVal(u, 'estado') || "Activo";
-					}
-					document.getElementById("tituloModalUsuario").innerText = "Editar Usuario";
-				} else {
-					document.getElementById("u_usuario").value = "";
-					document.getElementById("u_clave").value = "";
-					document.getElementById("u_nombre").value = "";
-					document.getElementById("u_rol").value = "Operativo";
-					document.getElementById("u_estado").value = "Activo";
-					document.getElementById("tituloModalUsuario").innerText = "Nuevo Usuario";
-				}
-				document.getElementById("modalGestionUsuario").style.display = "block";
-			}
-
-			function GuardarUsuario() {
-				let uUser = document.getElementById("u_usuario").value;
-				let uPass = document.getElementById("u_clave").value;
-				let uNom = document.getElementById("u_nombre").value;
-				let uRol = document.getElementById("u_rol").value;
-				let uEst = document.getElementById("u_estado").value;
-
-				if (!uUser || !uPass || !uNom) {
-					showToast("Complete los campos obligatorios del usuario", "error");
-					return;
-				}
-
-				let ind = ventanaUsuario.ind;
-				showLoader(true, ind !== -1 ? "Actualizando usuario..." : "Creando usuario...");
-
-				let vector = [ind, uUser, uPass, uNom, uRol, uEst];
-				let datos = { accion: GUARDAR_USUARIO, pos: ind, vector: vector };
-
-				fetch(appFollowApp, { method: 'POST', body: JSON.stringify(datos) })
-					.then(res => res.text())
-					.then(text => {
-						showLoader(false);
-						let info = JSON.parse(text);
-						if (info.status === "OK") {
-							usuarios = Array.isArray(info.matriz) ? info.matriz : [];
-							document.getElementById("modalGestionUsuario").style.display = "none";
-							showToast("Usuario guardado con éxito", "success");
-							ListarUsuarios();
-						}
-					});
-			}
-
-			function renderizarInterfaz() {
-				let lista = document.getElementById('i_listaTareas');
-				let canvas = document.getElementById('canvasTareas');
-				if (!lista || !Array.isArray(tareas)) return;
-
-				lista.innerHTML = "";
-				if (canvas) canvas.innerHTML = "";
-
-				// Filtros de prioridad
-				let pMax = document.getElementById("p_maxima")?.checked ?? true;
-				let pAlta = document.getElementById("p_alta")?.checked ?? true;
-				let pMed = document.getElementById("p_media")?.checked ?? true;
-				let pBaja = document.getElementById("p_baja")?.checked ?? false;
-
-				// Filtros de estado
-				let eNoIni = document.getElementById("e_noIniciada")?.checked ?? true;
-				let eIni = document.getElementById("e_iniciada")?.checked ?? true;
-				let eFin = document.getElementById("e_terminada")?.checked ?? false;
-				let eSusp = document.getElementById("e_suspendida")?.checked ?? false;
-				let eCanc = document.getElementById("e_cancelada")?.checked ?? false;
-
-				// Filtro de urgencia
-				let fUrgencia = document.getElementById("filtroUrgencia")?.value || "cualquierMomento";
-
-				let hoy = new Date();
-				hoy.setHours(0,0,0,0);
-
-				for (let i = 1; i < tareas.length; i++) {
-					let t = tareas[i];
-					if (!t) continue;
-					let ind = Number(getVal(t, 'ind', 'Ind'));
-					if (ind === 0) continue;
-
-					let prioNum = Number(getVal(t, 'prioridad', 'Prioridad')) || 0;
-					let estado = getVal(t, 'estado', 'Estado') || "No iniciada";
-					let fechaStr = getVal(t, 'fechaEjecucion', 'FechaEjecucion', 'fecha');
-					let desc = getVal(t, 'descripcion', 'Descripcion');
-
-					// Aplicar filtros de Prioridad
-					if (prioNum === 3 && !pMax) continue;
-					if (prioNum === 2 && !pAlta) continue;
-					if (prioNum === 1 && !pMed) continue;
-					if (prioNum === 0 && !pBaja) continue;
-
-					// Aplicar filtros de Estado
-					if (estado === "No iniciada" && !eNoIni) continue;
-					if (estado === "Iniciada" && !eIni) continue;
-					if (estado === "Terminada" && !eFin) continue;
-					if (estado === "Suspendida" && !eSusp) continue;
-					if (estado === "Cancelada" && !eCanc) continue;
-
-					// Calcular diferencia de días para la Urgencia
-					let fechaT = new Date(fechaStr);
-					let diffDias = 999;
-					if (!isNaN(fechaT.getTime())) {
-						diffDias = Math.ceil((fechaT - hoy) / (1000 * 60 * 60 * 24));
-					}
-
-					if (fUrgencia === "unDia" && diffDias > 1) continue;
-					if (fUrgencia === "unaSemana" && diffDias > 7) continue;
-					if (fUrgencia === "unaQuincena" && diffDias > 15) continue;
-					if (fUrgencia === "unMes" && diffDias > 30) continue;
-
-					// 1. Renderizar fila en la lista de tareas
-					let prioStr = prioridades[prioNum] || "Baja";
-					let badgeColors = ["w3-blue", "w3-green", "w3-orange", "w3-red"];
-					let badgeColor = badgeColors[prioNum] || "w3-grey";
-
-					let item = document.createElement("div");
-					item.className = "w3-container w3-border-bottom w3-padding-small w3-hover-light-grey";
-					item.innerHTML = `
-						<div class="w3-row w3-small">
-							<div class="w3-col s9">
-								<span class="w3-badge ${badgeColor} w3-tiny">${prioStr}</span>
-								<b class="w3-margin-left">${desc}</b><br>
-								<small class="w3-text-grey">Estado: ${estado} | Fecha: ${FechaEnInput(fechaStr)}</small>
-							</div>
-							<div class="w3-col s3 w3-right-align">
-								<button class="w3-button w3-tiny w3-round w3-teal" onclick="AbrirAtencionTarea(${ind})">Atender</button>
-							</div>
-						</div>`;
-					lista.appendChild(item);
-
-					// 2. Plotear punto de tarea en el plano cartesiano (Matriz)
-					if (canvas) {
-						let xPct = 10;
-						if (diffDias <= 0) xPct = 88;
-						else if (diffDias <= 1) xPct = 76;
-						else if (diffDias <= 7) xPct = 60;
-						else if (diffDias <= 15) xPct = 42;
-						else if (diffDias <= 30) xPct = 26;
-						else xPct = 12;
-
-						// Desplazamiento controlado para evitar superposición idéntica entre tareas cercamente agendadas
-						let jitterX = ((ind * 17) % 10) - 5;
-						let jitterY = ((ind * 23) % 8) - 4;
-						xPct = Math.min(92, Math.max(8, xPct + jitterX));
-
-						let yPct = 15;
-						if (prioNum === 3) yPct = 82;
-						else if (prioNum === 2) yPct = 60;
-						else if (prioNum === 1) yPct = 38;
-						else yPct = 18;
-
-						yPct = Math.min(88, Math.max(10, yPct + jitterY));
-
-						let dot = document.createElement("div");
-						dot.style.position = "absolute";
-						dot.style.left = `${xPct}%`;
-						dot.style.bottom = `${yPct}%`;
-						dot.style.width = "26px";
-						dot.style.height = "26px";
-						dot.style.borderRadius = "50%";
-						dot.style.display = "flex";
-						dot.style.alignItems = "center";
-						dot.style.justifyContent = "center";
-						dot.style.fontSize = "11px";
-						dot.style.fontWeight = "bold";
-						dot.style.color = "white";
-						dot.style.cursor = "pointer";
-						dot.style.boxShadow = "0 2px 5px rgba(0,0,0,0.3)";
-						dot.style.zIndex = "5"; // z-index interno menor al de los modales (9000)
-						dot.style.transition = "transform 0.2s ease, box-shadow 0.2s ease";
-
-						let hexBg = "#2196F3"; 
-						if (prioNum === 3) hexBg = "#f44336"; 
-						else if (prioNum === 2) hexBg = "#ff9800"; 
-						else if (prioNum === 1) hexBg = "#4CAF50"; 
-
-						dot.style.backgroundColor = hexBg;
-						dot.innerText = ind;
-						dot.title = `Tarea #${ind}: ${desc}\nFecha: ${FechaEnInput(fechaStr)}\nPrioridad: ${prioStr}\nEstado: ${estado}`;
-
-						dot.onmouseover = function() {
-							this.style.transform = "scale(1.3)";
-							this.style.zIndex = "10";
-						};
-						dot.onmouseout = function() {
-							this.style.transform = "scale(1.0)";
-							this.style.zIndex = "5";
-						};
-						dot.onclick = function() {
-							AbrirAtencionTarea(ind);
-						};
-
-						canvas.appendChild(dot);
-					}
-				}
-			}
-
-			function AbrirAtencionTarea(indTarea) {
-				ventanaInicio.ind = indTarea;
-				let tarea = Array.isArray(tareas) ? tareas.find(t => Number(getVal(t, 'ind', 'Ind')) === Number(indTarea)) : null;
-				if (!tarea) return;
-
-				let indContacto = Number(getVal(tarea, 'indContacto', 'IndContacto'));
-				let contacto = Array.isArray(contactos) ? contactos.find(c => Number(getVal(c, 'ind', 'Ind')) === Number(indContacto)) : null;
-
-				document.getElementById("tituloModalInicio").innerText = `Atención Tarea #${indTarea}`;
-
-				if (contacto) {
-					document.getElementById("i_nombre").innerText = getVal(contacto, 'nombre');
-					document.getElementById("i_apellido").innerText = getVal(contacto, 'apellido');
-					document.getElementById("i_cargo").innerText = getVal(contacto, 'cargo', 'Cargo', 'Profesión/Cargo', 'Profesion/Cargo', 'Profesión / Cargo', 'cargo/profesion', 'Cargo / Profesión', 'Cargo/Profesión', 'profesion', 'Profesion');
-
-					let indEmp = Number(getVal(contacto, 'indEmpresa', 'IndEmpresa'));
-					let emp = Array.isArray(empresas) ? empresas.find(e => Number(getVal(e, 'ind')) === indEmp) : null;
-					document.getElementById("i_empresa").innerText = emp ? getVal(emp, 'nombre') : "Sin empresa";
-
-					let btnVerC = document.getElementById("i_verContacto");
-					if (btnVerC) {
-						btnVerC.onclick = () => {
-							document.getElementById('modalInicio').style.display = 'none';
-							EditarContacto(indContacto);
-						};
-					}
-
-					let tablaDC = document.getElementById("i_listaDC");
-					if (tablaDC) {
-						tablaDC.innerHTML = "";
-						if (Array.isArray(datosContacto)) {
-							datosContacto.forEach(d => {
-								if (Number(getVal(d, 'indContacto', 'IndContacto')) === indContacto) {
-									tablaDC.innerHTML += `<tr><td>${getVal(d, 'tipoDato')}</td><td>${getVal(d, 'dato')}</td></tr>`;
-								}
-							});
-						}
-					}
-				} else {
-					document.getElementById("i_nombre").innerText = "N/A";
-					document.getElementById("i_apellido").innerText = "N/A";
-					document.getElementById("i_cargo").innerText = "N/A";
-					document.getElementById("i_empresa").innerText = "N/A";
-				}
-
-				document.getElementById("i_descripcion").value = getVal(tarea, 'descripcion', 'Descripcion');
-				document.getElementById("i_estadoTarea").value = getVal(tarea, 'estado', 'Estado') || "No iniciada";
-				document.getElementById("i_fechaTarea").value = FechaEnInput(getVal(tarea, 'fechaEjecucion', 'fecha'));
-				document.getElementById("i_prioridadTarea").value = String(getVal(tarea, 'prioridad', 'Prioridad') || 0);
-
-				document.getElementById("modalInicio").style.display = "block";
-			}
-
-			function ActualizarTarea() {
-				let indTarea = ventanaInicio.ind;
-				if (!indTarea) return;
-
-				let tareaObj = Array.isArray(tareas) ? tareas.find(t => Number(getVal(t, 'ind', 'Ind')) === Number(indTarea)) : null;
-				if (!tareaObj) return;
-
-				showLoader(true, "Actualizando Tarea...");
-				let indContacto = Number(getVal(tareaObj, 'indContacto', 'IndContacto'));
-				let f = document.getElementById("i_fechaTarea").value;
-				let d = document.getElementById("i_descripcion").value;
-				let e = document.getElementById("i_estadoTarea").value;
-				let p = document.getElementById("i_prioridadTarea").value;
-
-				let vector = [indTarea, indContacto, f, d, e, p];
-				let datos = { accion: ESCRIBIR_REGISTRO, hoja: "Tareas", pos: indTarea, vector: vector };
-
-				fetch(appFollowApp, { method: 'POST', body: JSON.stringify(datos) })
-					.then(res => res.text())
-					.then(text => {
-						showLoader(false);
-						let info = JSON.parse(text);
-						if (info.status === "OK") {
-							tareas = Array.isArray(info.matriz) ? info.matriz : [];
-							renderizarInterfaz();
-							showToast("Tarea actualizada con éxito", "success");
-							document.getElementById("modalInicio").style.display = "none";
-						}
-					})
-					.catch(err => {
-						showLoader(false);
-						showToast("Error al actualizar tarea", "error");
-					});
-			}
-
-			function AlInicio() {
-				let saved = sessionStorage.getItem("followapp_session");
-				if (saved) {
-					try {
-						usuarioSesion = JSON.parse(saved);
-					} catch(e) { usuarioSesion = null; }
-				}
-
-				if (usuarioSesion) {
-					AplicarSesion();
-					CargarTodo();
-				} else {
-					document.getElementById("modalLogin").style.display = "flex";
-					document.getElementById("badgeUsuario").style.display = "none";
-				}
-			}
-
-			window.onload = AlInicio;
-		</script>
+		<script type="text/javascript" src="./script.js"></script>
 	</body>
 </html>
