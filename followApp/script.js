@@ -1,7 +1,7 @@
 // ============================================================================
-// FRONTEND JAVASCRIPT - FOLLOWAPP (v2.5.2 - Completo y blindado)
+// FRONTEND JAVASCRIPT - FOLLOWAPP (v2.5.3 - Orden de columnas Tareas corregido)
 // ============================================================================
-const JS_VERSION = "2.5.2";
+const JS_VERSION = "2.5.3";
 const appFollowApp = 'https://script.google.com/macros/s/AKfycbxpiAuw_K8GgqkL7aNJyEO2feUfKT4ArMuARtHLwB_g4md18i1ucEwKt8g6khCKE2mRKw/exec';
 
 // Constantes de acciones API
@@ -544,12 +544,14 @@ async function ActualizarTarea() {
     let t = tareasGlobal.find(x => Number(getVal(x, 'ind', 'Ind')) === tareaActualInicioInd);
     if (!t) return;
 
+    // Orden exacto en hoja Tareas:
+    // [0:Ind, 1:IndContacto, 2:FechaInicio, 3:Descripcion, 4:FechaEjecucion, 5:Estado, 6:Prioridad]
     let vector = [
         tareaActualInicioInd,
         Number(getVal(t, 'indContacto', 'IndContacto')),
         getVal(t, 'fechaInicio', 'FechaInicio') || new Date().toISOString().split("T")[0],
-        document.getElementById("i_fechaTarea").value,
         document.getElementById("i_descripcion").value,
+        document.getElementById("i_fechaTarea").value,
         document.getElementById("i_estadoTarea").value,
         Number(document.getElementById("i_prioridadTarea").value)
     ];
@@ -565,7 +567,7 @@ async function ActualizarTarea() {
             tareasGlobal = data.matriz || tareasGlobal;
             document.getElementById("modalInicio").style.display = "none";
             renderizarInterfaz();
-            showToast("Tarea actualizada.", "success");
+            showToast("Tarea actualizada correctamente.", "success");
         }
     } catch (e) {
         showToast("Error al actualizar tarea.", "error");
@@ -886,6 +888,7 @@ function AbrirEmpresaDesdeContacto() {
     if (!selEmp) return;
     let idEmp = Number(selEmp.value);
     if (idEmp > 0) {
+        document.getElementById("modalContacto").style.display = "none";
         EditarEmpresa(idEmp);
     } else {
         showToast("Este contacto no tiene una empresa asociada.", "info");
@@ -1151,7 +1154,9 @@ async function GuardarTarea(pos) {
     }
 
     let hoy = new Date().toISOString().split("T")[0];
-    let vector = [Number(pos), contactoActualInd, hoy, fecha, desc, est, prio];
+    // Orden exacto en hoja Tareas:
+    // [0:Ind, 1:IndContacto, 2:FechaInicio, 3:Descripcion, 4:FechaEjecucion, 5:Estado, 6:Prioridad]
+    let vector = [Number(pos), contactoActualInd, hoy, desc, fecha, est, prio];
 
     mostrarLoader("Guardando tarea...");
     try {
