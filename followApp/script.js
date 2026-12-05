@@ -1,25 +1,8 @@
-const JS_VERSION = "2.5.0";
+// ============================================================================
+// FRONTEND JAVASCRIPT - FOLLOWAPP (v2.5.1 - Completo y blindado)
+// ============================================================================
+const JS_VERSION = "2.5.1";
 const appFollowApp = 'https://script.google.com/macros/s/AKfycbxpiAuw_K8GgqkL7aNJyEO2feUfKT4ArMuARtHLwB_g4md18i1ucEwKt8g6khCKE2mRKw/exec';
-
-// Índices y Estructuras de Hojas
-const contactoSU = { ind: 0, nombre: 1, apellido: 2, cargo: 3, indEmpresa: 4 };
-const empresaSU = { ind: 0, nombre: 1, descripcion: 2, ciudad: 3, departamento: 4, pais: 5, tipoId: 6, id: 7 };
-const seguimientoSU = { ind: 0, indContacto: 1, fecha: 2, registro: 3 };
-const tareaSU = { ind: 0, indContacto: 1, fechaEjecucion: 2, descripcion: 3, estado: 4, prioridad: 5 };
-const datoContactoSU = { ind: 0, indContacto: 1, tipoDato: 2, dato: 3 };
-
-const proveedorSU = { ind: 0, nombre: 1, direccion: 2, personaContacto: 3, correo: 4, whatsApp: 5, cuentaPago: 6, banco: 7, swift: 8, direccionBanco: 9 };
-const listaPreciosSU = { ind: 0, indProveedor: 1, consecutivoLista: 2, nombreLista: 3, fechaEmision: 4 };
-const productoListaSU = { ind: 0, indListaPrecios: 1, referencia: 2, nombreProducto: 3, descripcion: 4, precioProveedor: 5 };
-const ordenCompraSU = { ind: 0, indProveedor: 1, indListaPrecios: 2, consecutivoOrden: 3, fechaOrden: 4, incluyeFlete: 5, observaciones: 6, valorTotal: 7 };
-const detalleOrdenSU = { ind: 0, indOrdenCompra: 1, posicion: 2, referencia: 3, nombreProducto: 4, cantidad: 5, precioUnitario: 6, valorTotal: 7 };
-
-const prioridades = ["Baja", "Media", "Alta", "Máxima"];
-
-var contactos = [], empresas = [], datosContacto = [], seguimiento = [], tareas = [];
-var proveedores = [], listasPrecios = [], productosLista = [], ordenesCompra = [], detalleOrdenes = [], usuarios = [];
-var itemsPOActual = [];
-var usuarioSesion = null;
 
 // Constantes de acciones API
 const CARGAR_INFO = 0;
@@ -30,161 +13,89 @@ const LOGIN_USUARIO = 4;
 const GUARDAR_USUARIO = 5;
 const REPROGRAMAR_TAREAS_MASIVO = 6;
 
-var ventanaEmpresa = {};
-var ventanaContacto = {};
-var ventanaInicio = {};
-var ventanaProveedor = {};
-var ventanaOrden = {};
-var ventanaUsuario = {};
+// Almacenamiento global en memoria
+let contactosGlobal = [];
+let empresasGlobal = [];
+let seguimientoGlobal = [];
+let tareasGlobal = [];
+let datosContactoGlobal = [];
+let proveedoresGlobal = [];
+let listasPreciosGlobal = [];
+let productosListaGlobal = [];
+let ordenesCompraGlobal = [];
+let detalleOrdenesGlobal = [];
+let usuariosGlobal = [];
 
-function getVal(obj, ...possibleKeys) {
-    if (!obj || typeof obj !== 'object') return "";
-    for (let key of possibleKeys) {
-        if (obj[key] !== undefined && obj[key] !== null) return String(obj[key]);
+// Variables de estado de edición
+let usuarioActual = null;
+let empresaActualInd = -1;
+let contactoActualInd = -1;
+let tareaActualInicioInd = -1;
+let proveedorActualInd = -1;
+let ordenActualInd = -1;
+let usuarioEditandoInd = -1;
+let itemsOrdenActual = [];
+
+// ============================================================================
+// UTILIDADES DE INTERFAZ Y LECTURA SEGURA
+// ============================================================================
+function getVal(obj, ...keys) {
+    if (!obj) return "";
+    for (let k of keys) {
+        if (obj[k] !== undefined && obj[k] !== null) return obj[k];
     }
-    for (let key of possibleKeys) {
-        let cleanKey = String(key).toLowerCase().replace(/\s+/g, "");
-        for (let k in obj) {
-            if (String(k).toLowerCase().replace(/\s+/g, "") === cleanKey) {
-                if (obj[k] !== undefined && obj[k] !== null) return String(obj[k]);
-            }
-        }
+    let objKeys = Object.keys(obj);
+    for (let k of keys) {
+        let found = objKeys.find(ok => ok.toLowerCase().trim() === k.toLowerCase().trim());
+        if (found && obj[found] !== undefined && obj[found] !== null) return obj[found];
     }
     return "";
 }
 
-function showToast(mensaje, tipo = 'info') {
-    let container = document.getElementById('toastContainer');
+function mostrarLoader(texto = "Procesando...") {
+    let loader = document.getElementById("loader");
+    let txt = document.getElementById("textoLoader");
+    if (txt) txt.innerText = texto;
+    if (loader) loader.style.display = "flex";
+}
+
+function ocultarLoader() {
+    let loader = document.getElementById("loader");
+    if (loader) loader.style.display = "none";
+}
+
+function showToast(mensaje, tipo = "info") {
+    let container = document.getElementById("toastContainer");
     if (!container) return;
-    let toast = document.createElement('div');
+    let toast = document.createElement("div");
     toast.className = `toast-message toast-${tipo}`;
-    toast.innerHTML = `<span>${mensaje}</span> <span style="cursor:pointer;margin-left:10px;" onclick="this.parentElement.remove()">✖</span>`;
+    toast.innerHTML = `<span>${mensaje}</span><span style="margin-left:12px; cursor:pointer; font-weight:bold;" onclick="this.parentElement.remove()">×</span>`;
     container.appendChild(toast);
     setTimeout(() => {
         if (toast.parentElement) toast.remove();
-    }, 4000);
+    }, 5000);
 }
 
-function showLoader(show, mensaje) {
-    let loader = document.getElementById('loader');
-    if (loader) loader.style.display = show ? 'flex' : 'none';
-    let txt = document.getElementById("textoLoader");
-    if (txt) txt.innerHTML = mensaje || "Procesando...";
+function MostrarVersiones() {
+    let htmlVer = document.body ? (document.body.getAttribute("data-html-version") || "2.5.0") : "2.5.0";
+    let textoVersion = "HTML: v" + htmlVer + " | JS: v" + JS_VERSION;
+    let footerEl = document.getElementById("footerVersionInfo");
+    let loginEl = document.getElementById("loginVersionInfo");
+    if (footerEl) footerEl.innerText = textoVersion;
+    if (loginEl) loginEl.innerText = textoVersion;
 }
 
-function FechaEnInput(fecha) {
-    if (!fecha) return "";
-    var d = new Date(fecha);
-    if (isNaN(d.getTime())) return String(fecha).slice(0, 10);
-    var mes = '' + (d.getMonth() + 1);
-    var dia = '' + d.getDate();
-    var anio = d.getFullYear();
-    if (mes.length < 2) mes = '0' + mes;
-    if (dia.length < 2) dia = '0' + dia;
-    return [anio, mes, dia].join('-');
+// ============================================================================
+// CONTROL DE ACCESO, SESIÓN Y PERMISOS
+// ============================================================================
+function EsSoloLectura() {
+    if (!usuarioActual) return true;
+    return String(usuarioActual.rol || "").toLowerCase() === "consulta";
 }
 
-function AbrirSeccion(seccionId, botonId) {
-    let secciones = document.getElementsByClassName("seccion");
-    for (let i = 0; i < secciones.length; i++) {
-        secciones[i].style.display = "none";
-    }
-
-    let botones = document.getElementsByClassName("navegacion");
-    for (let i = 0; i < botones.length; i++) {
-        botones[i].classList.remove("w3-theme-d1", "w3-teal");
-    }
-
-    let sec = document.getElementById(seccionId);
-    if (sec) sec.style.display = "block";
-
-    let btn = document.getElementById(botonId);
-    if (btn) btn.classList.add("w3-theme-d1", "w3-teal");
-}
-
-function controlarBotonBorrado(inputElement, botonId) {
-    let btn = document.getElementById(botonId);
-    if (btn) {
-        btn.style.display = inputElement.value.trim().length > 0 ? "block" : "none";
-    }
-}
-
-function limpiarCampo(inputId, botonId) {
-    let input = document.getElementById(inputId);
-    let btn = document.getElementById(botonId);
-    if (input) {
-        input.value = "";
-        input.focus();
-    }
-    if (btn) btn.style.display = "none";
-
-    if (inputId.includes("Empresa")) ListarEmpresas();
-    else if (inputId.includes("Contacto")) ListarContactos();
-    else if (inputId.includes("Proveedor")) ListarProveedores();
-    else if (inputId.includes("Orden")) ListarOrdenes();
-}
-
-function IniciarSesion() {
-    let userVal = document.getElementById("login_usuario").value;
-    let passVal = document.getElementById("login_clave").value;
-
-    if (!userVal || !passVal) {
-        showToast("Ingrese usuario y contraseña", "error");
-        return;
-    }
-
-    showLoader(true, "Verificando credenciales...");
-    fetch(appFollowApp, {
-        method: 'POST',
-        body: JSON.stringify({ accion: LOGIN_USUARIO, usuario: userVal, clave: passVal })
-    })
-    .then(res => res.text())
-    .then(text => {
-        showLoader(false);
-        try {
-            let info = JSON.parse(text);
-            if (info.status === "OK") {
-                usuarioSesion = info.usuario;
-                sessionStorage.setItem("followapp_session", JSON.stringify(usuarioSesion));
-                AplicarSesion();
-                CargarTodo();
-                showToast(`Bienvenido ${usuarioSesion.nombre}`, "success");
-            } else {
-                showToast(info.message || "Credenciales incorrectas", "error");
-            }
-        } catch (e) {
-            showToast("Error de respuesta del servidor", "error");
-        }
-    })
-    .catch(err => {
-        showLoader(false);
-        showToast("Error de conexión al servidor", "error");
-    });
-}
-
-function CerrarSesion() {
-    usuarioSesion = null;
-    sessionStorage.removeItem("followapp_session");
-    AplicarSesion();
-    showToast("Sesión cerrada correctamente", "info");
-}
-
-function AplicarSesion() {
-    if (usuarioSesion) {
-        document.getElementById("modalLogin").style.display = "none";
-        document.getElementById("badgeUsuario").style.display = "block";
-        document.getElementById("lblNombreUsuario").innerText = usuarioSesion.nombre || usuarioSesion.usuario;
-        document.getElementById("lblRolUsuario").innerText = usuarioSesion.rol || "Usuario";
-
-        let btnU = document.getElementById("busuarios");
-        if (btnU) {
-            btnU.style.display = (usuarioSesion.rol === "Administrador") ? "inline-block" : "none";
-        }
-        AplicarPermisosUI();
-    } else {
-        document.getElementById("modalLogin").style.display = "flex";
-        document.getElementById("badgeUsuario").style.display = "none";
-    }
+function EsAdministrador() {
+    if (!usuarioActual) return false;
+    return String(usuarioActual.rol || "").toLowerCase() === "administrador";
 }
 
 function AplicarPermisosUI() {
@@ -201,130 +112,183 @@ function AplicarPermisosUI() {
     });
 }
 
-function AtenderTarea(ind) {
-    ventanaInicio.ind = ind;
-    let tarea = Array.isArray(tareas) ? tareas.find(t => Number(getVal(t, 'ind')) === Number(ind)) : null;
-    if (!tarea) return;
-    let indContacto = Number(getVal(tarea, 'indContacto'));
-    let contacto = Array.isArray(contactos) ? contactos.find(c => Number(getVal(c, 'ind')) === indContacto) : null;
-    
-    document.getElementById("i_verContacto").onclick = () => VerContacto(indContacto);
-    if (contacto) {
-        document.getElementById("i_nombre").innerHTML = getVal(contacto, 'nombre');
-        document.getElementById("i_apellido").innerHTML = getVal(contacto, 'apellido');
-        document.getElementById("i_cargo").innerHTML = getVal(contacto, 'cargo');
-        let emp = Array.isArray(empresas) ? empresas.find(e => Number(getVal(e, 'ind')) === Number(getVal(contacto, 'indEmpresa'))) : null;
-        document.getElementById("i_empresa").innerHTML = emp ? getVal(emp, 'nombre') : "";
+async function IniciarSesion() {
+    let user = document.getElementById("login_usuario")?.value.trim();
+    let pass = document.getElementById("login_clave")?.value.trim();
+    if (!user || !pass) {
+        showToast("Ingresa usuario y contraseña.", "error");
+        return;
     }
-    
-    let desc = document.getElementById("i_descripcion");
-    let est = document.getElementById("i_estadoTarea");
-    let fec = document.getElementById("i_fechaTarea");
-    let pri = document.getElementById("i_prioridadTarea");
-    let btnAct = document.getElementById("actualizarTarea");
 
-    desc.value = getVal(tarea, 'descripcion');
-    est.value = getVal(tarea, 'estado');
-    fec.value = FechaEnInput(getVal(tarea, 'fechaEjecucion'));
-    pri.value = getVal(tarea, 'prioridad');
+    mostrarLoader("Verificando credenciales...");
+    try {
+        const res = await fetch(appFollowApp, {
+            method: "POST",
+            body: JSON.stringify({ accion: LOGIN_USUARIO, usuario: user, clave: pass })
+        });
+        const texto = await res.text();
+        let data;
+        try {
+            data = JSON.parse(texto);
+        } catch (parseErr) {
+            throw new Error("Respuesta no válida del servidor (verifica permisos de Apps Script).");
+        }
 
-    let esConsulta = (usuarioSesion && usuarioSesion.rol === "Consulta");
-    desc.disabled = esConsulta;
-    est.disabled = esConsulta;
-    fec.disabled = esConsulta;
-    pri.disabled = esConsulta;
-    if (btnAct) btnAct.style.display = esConsulta ? "none" : "block";
+        if (data.status === "OK" && data.usuario) {
+            usuarioActual = data.usuario;
+            sessionStorage.setItem("followapp_user", JSON.stringify(usuarioActual));
+            ActivarSesionEnUI();
+            await CargarDatosIniciales();
+        } else {
+            showToast(data.message || "Credenciales inválidas.", "error");
+        }
+    } catch (e) {
+        console.error(e);
+        showToast("Error de conexión con el servidor: " + e.message, "error");
+    } finally {
+        ocultarLoader();
+    }
+}
 
-    let tabla = document.getElementById("i_listaDC");
-    if (tabla) {
-        tabla.innerHTML = "";
-        for (let i = 0; i < datosContacto.length; i++) {
-            let d = datosContacto[i];
-            if (!d) continue;
-            let vals = Object.values(d);
-            let indD = Number(getVal(d, 'ind', 'Ind') || vals[0] || 0);
-            if (indD === 0) continue;
+function ActivarSesionEnUI() {
+    if (!usuarioActual) return;
+    let modalLogin = document.getElementById("modalLogin");
+    if (modalLogin) modalLogin.style.display = "none";
 
-            let idC = Number(getVal(d, 'indContacto', 'IndContacto', 'indcontacto', 'contacto', 'Contacto', 'idContacto') || vals[1] || -1);
-            if (idC === indContacto) {
-                let tipo = getVal(d, 'tipoDato', 'TipoDato', 'tipodato', 'tipo', 'Tipo', 'nombreDato', 'NombreDato') || (vals[2] !== undefined ? String(vals[2]) : "");
-                let valor = getVal(d, 'dato', 'Dato', 'valor', 'Valor') || (vals[3] !== undefined ? String(vals[3]) : "");
+    let badge = document.getElementById("badgeUsuario");
+    if (badge) badge.style.display = "block";
 
-                let fila = document.createElement("tr");
-                let celda1 = document.createElement("td");
-                celda1.style.wordBreak = "break-word";
-                celda1.innerText = tipo;
+    let lblNombre = document.getElementById("lblNombreUsuario");
+    let lblRol = document.getElementById("lblRolUsuario");
+    if (lblNombre) lblNombre.innerText = usuarioActual.nombre || usuarioActual.usuario;
+    if (lblRol) lblRol.innerText = usuarioActual.rol || "Operativo";
 
-                let celda2 = document.createElement("td");
-                celda2.style.wordBreak = "break-all";
-                celda2.style.overflowWrap = "anywhere";
-                celda2.style.maxWidth = "0";
-                celda2.innerText = valor;
+    AplicarPermisosUI();
+}
 
-                fila.appendChild(celda1);
-                fila.appendChild(celda2);
-                tabla.appendChild(fila);
-            }
+function CerrarSesion() {
+    usuarioActual = null;
+    sessionStorage.removeItem("followapp_user");
+    location.reload();
+}
+
+async function CargarDatosIniciales() {
+    mostrarLoader("Cargando base de datos...");
+    try {
+        const res = await fetch(appFollowApp, {
+            method: "POST",
+            body: JSON.stringify({ accion: CARGAR_INFO })
+        });
+        const texto = await res.text();
+        let data;
+        try {
+            data = JSON.parse(texto);
+        } catch (parseErr) {
+            throw new Error("El servidor devolvió HTML en lugar de JSON. Verifica la implementación del Apps Script.");
+        }
+
+        if (data.status === "OK") {
+            contactosGlobal = Array.isArray(data.contactos) ? data.contactos : [];
+            empresasGlobal = Array.isArray(data.empresas) ? data.empresas : [];
+            seguimientoGlobal = Array.isArray(data.seguimiento) ? data.seguimiento : [];
+            tareasGlobal = Array.isArray(data.tareas) ? data.tareas : [];
+            datosContactoGlobal = Array.isArray(data.datosContacto) ? data.datosContacto : [];
+            proveedoresGlobal = Array.isArray(data.proveedores) ? data.proveedores : [];
+            listasPreciosGlobal = Array.isArray(data.listasPrecios) ? data.listasPrecios : [];
+            productosListaGlobal = Array.isArray(data.productosLista) ? data.productosLista : [];
+            ordenesCompraGlobal = Array.isArray(data.ordenesCompra) ? data.ordenesCompra : [];
+            detalleOrdenesGlobal = Array.isArray(data.detalleOrdenes) ? data.detalleOrdenes : [];
+            usuariosGlobal = Array.isArray(data.usuarios) ? data.usuarios : [];
+
+            renderizarInterfaz();
+            ListarEmpresas();
+            ListarContactos();
+            ListarProveedores();
+            ListarOrdenes();
+            if (EsAdministrador()) ListarUsuarios();
+            showToast("Datos sincronizados correctamente.", "success");
+        } else {
+            showToast("Error del servidor: " + (data.message || data.status), "error");
+        }
+    } catch (e) {
+        console.error("Fallo en CargarDatosIniciales:", e);
+        showToast("Error al cargar datos: " + e.message, "error");
+    } finally {
+        ocultarLoader();
+    }
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+    MostrarVersiones();
+    let saved = sessionStorage.getItem("followapp_user");
+    if (saved) {
+        try {
+            usuarioActual = JSON.parse(saved);
+            ActivarSesionEnUI();
+            CargarDatosIniciales();
+        } catch (e) {
+            sessionStorage.removeItem("followapp_user");
         }
     }
-    document.getElementById("modalInicio").style.display = "block";
+});
+
+// ============================================================================
+// NAVEGACIÓN Y FILTROS GENERALES
+// ============================================================================
+function AbrirSeccion(idSeccion, idBoton) {
+    document.querySelectorAll(".seccion").forEach(sec => sec.style.display = "none");
+    document.querySelectorAll(".navegacion").forEach(btn => btn.classList.remove("w3-teal"));
+
+    let sec = document.getElementById(idSeccion);
+    if (sec) sec.style.display = "block";
+
+    let btn = document.getElementById(idBoton);
+    if (btn) btn.classList.add("w3-teal");
+
+    if (idSeccion === "inicio") renderizarInterfaz();
+    if (idSeccion === "empresas") ListarEmpresas();
+    if (idSeccion === "contactos") ListarContactos();
+    if (idSeccion === "proveedores") ListarProveedores();
+    if (idSeccion === "ordenes") ListarOrdenes();
+    if (idSeccion === "usuarios") ListarUsuarios();
 }
 
-function FiltroInicioPrioridad(tarea) {
-    let maxima = document.getElementById("p_maxima").checked;
-    let alta = document.getElementById("p_alta").checked;
-    let media = document.getElementById("p_media").checked;
-    let baja = document.getElementById("p_baja").checked;
-    let prio = Number(getVal(tarea, 'prioridad'));
-    if (maxima && prio === 3) return true;
-    if (alta && prio === 2) return true;
-    if (media && prio === 1) return true;
-    if (baja && prio === 0) return true;
-    return false;
+function controlarBotonBorrado(input, idBoton) {
+    let btn = document.getElementById(idBoton);
+    if (!btn) return;
+    btn.style.display = input.value.length > 0 ? "block" : "none";
 }
 
-function FiltroInicioEstado(tarea) {
-    let est = getVal(tarea, 'estado');
-    if (document.getElementById("e_noIniciada").checked && est === "No iniciada") return true;
-    if (document.getElementById("e_iniciada").checked && est === "Iniciada") return true;
-    if (document.getElementById("e_terminada").checked && est === "Terminada") return true;
-    if (document.getElementById("e_suspendida").checked && est === "Suspendida") return true;
-    if (document.getElementById("e_cancelada").checked && est === "Cancelada") return true;
-    return false;
+function limpiarCampo(idInput, idBoton) {
+    let inp = document.getElementById(idInput);
+    let btn = document.getElementById(idBoton);
+    if (inp) {
+        inp.value = "";
+        inp.dispatchEvent(new Event("keyup"));
+    }
+    if (btn) btn.style.display = "none";
 }
 
-function FiltroInicioUrgencia(tarea) {
-    let filtro = document.getElementById("filtroUrgencia").value;
-    let fechaEjecucion = FechaEnInput(getVal(tarea, 'fechaEjecucion'));
-    let dias = DiasRestantes(fechaEjecucion);
-    if (filtro === "unDia" && dias <= 1) return true;
-    if (filtro === "unaSemana" && dias <= 8) return true;
-    if (filtro === "unaQuincena" && dias <= 15) return true;
-    if (filtro === "unMes" && dias <= 30) return true;
-    if (filtro === "cualquierMomento") return true;
-    return false;
+// ============================================================================
+// INICIO: MATRIZ DE PRIORIDAD VS URGENCIA Y REPROGRAMACIÓN MASIVA
+// ============================================================================
+function DiasRestantes(fechaStr) {
+    if (!fechaStr) return 999;
+    let partes = String(fechaStr).split("-");
+    if (partes.length !== 3) return 999;
+    let fechaObj = new Date(Number(partes[0]), Number(partes[1]) - 1, Number(partes[2]));
+    let hoy = new Date();
+    hoy.setHours(0, 0, 0, 0);
+    return Math.round((fechaObj - hoy) / (1000 * 60 * 60 * 24));
 }
 
 function calcularUrgencia(fechaStr) {
-    if (!fechaStr) return 0;
     let dias = DiasRestantes(fechaStr);
-    if (dias <= 0) return 100;
-    if (dias >= 30) return 5;
-    return Math.round(100 - ((dias / 30) * 95));
+    if (dias <= 0) return 95;
+    if (dias >= 30) return 10;
+    return Math.round(95 - (dias / 30) * 85);
 }
 
-function DiasRestantes(fechaStr) {
-    if (!fechaStr) return 999;
-    let partes = fechaStr.split('-');
-    if (partes.length !== 3) return 999;
-    let fechaTarea = new Date(partes[0], partes[1] - 1, partes[2]);
-    let hoy = new Date();
-    hoy.setHours(0, 0, 0, 0);
-    let diffMs = fechaTarea.getTime() - hoy.getTime();
-    return Math.ceil(diffMs / (1000 * 60 * 60 * 24));
-}
-
-// Renderizado de tabla y canvas de Tareas en Inicio con selección múltiple
 function renderizarInterfaz() {
     let contenedorLista = document.getElementById("i_listaTareas");
     let canvas = document.getElementById("canvasTareas");
@@ -514,270 +478,358 @@ async function ReprogramarTareasSeleccionadas() {
     }
 }
 
+function AtenderTarea(indT) {
+    tareaActualInicioInd = Number(indT);
+    let t = tareasGlobal.find(x => Number(getVal(x, 'ind', 'Ind')) === tareaActualInicioInd);
+    if (!t) return;
 
-function FiltraNombreEmpresa(emp) {
-    let f = document.getElementById("filtroNombreEmpresa");
-    if (!f || !f.value) return true;
-    return getVal(emp, 'nombre').toLowerCase().includes(f.value.toLowerCase());
-}
-function FiltraCiudadEmpresa(emp) {
-    let f = document.getElementById("filtroCiudadEmpresa");
-    if (!f || !f.value) return true;
-    return getVal(emp, 'ciudad').toLowerCase().includes(f.value.toLowerCase());
-}
-function FiltraDepartamentoEmpresa(emp) {
-    let f = document.getElementById("filtroDepartamentoEmpresa");
-    if (!f || !f.value) return true;
-    return getVal(emp, 'departamento').toLowerCase().includes(f.value.toLowerCase());
-}
-function FiltraPaisEmpresa(emp) {
-    let f = document.getElementById("filtroPaisEmpresa");
-    if (!f || !f.value) return true;
-    return getVal(emp, 'pais').toLowerCase().includes(f.value.toLowerCase());
-}
-function FiltraIdentificacionEmpresa(emp) {
-    let f = document.getElementById("filtroIdentificacionEmpresa");
-    if (!f || !f.value) return true;
-    return getVal(emp, 'id').toLowerCase().includes(f.value.toLowerCase());
-}
+    let indCont = Number(getVal(t, 'indContacto', 'IndContacto') || 0);
+    let c = contactosGlobal.find(x => Number(getVal(x, 'ind', 'Ind')) === indCont);
+    let indEmp = c ? Number(getVal(c, 'indEmpresa', 'IndEmpresa') || 0) : 0;
+    let e = empresasGlobal.find(x => Number(getVal(x, 'ind', 'Ind')) === indEmp);
 
-function ListarEmpresas() {
-    let tabla = document.getElementById("bodyEmpresas");
-    if (!tabla) return;
-    tabla.innerHTML = "";
+    document.getElementById("i_nombre").innerText = c ? getVal(c, 'nombre', 'Nombre') : "N/A";
+    document.getElementById("i_apellido").innerText = c ? getVal(c, 'apellido', 'Apellido') : "";
+    document.getElementById("i_cargo").innerText = c ? getVal(c, 'cargo', 'Cargo') : "";
+    document.getElementById("i_empresa").innerText = e ? getVal(e, 'nombre', 'Nombre') : "Independiente";
 
-    if (!Array.isArray(empresas) || empresas.length <= 1) return;
-
-    let esConsulta = (usuarioSesion && usuarioSesion.rol === "Consulta");
-    let contador = 0;
-    for (let i = 1; i < empresas.length; i++) {
-        let emp = empresas[i];
-        if (emp && FiltraNombreEmpresa(emp) && FiltraCiudadEmpresa(emp) && FiltraDepartamentoEmpresa(emp) && FiltraPaisEmpresa(emp) && FiltraIdentificacionEmpresa(emp)) {
-            contador++;
-            let ind = Number(getVal(emp, 'ind'));
-            let fila = document.createElement("tr");
-
-            let c1 = document.createElement("td"); c1.innerHTML = getVal(emp, 'nombre'); fila.appendChild(c1);
-            let c2 = document.createElement("td"); c2.innerHTML = getVal(emp, 'ciudad'); fila.appendChild(c2);
-            let c3 = document.createElement("td"); c3.innerHTML = getVal(emp, 'departamento'); fila.appendChild(c3);
-            let c4 = document.createElement("td"); c4.innerHTML = getVal(emp, 'pais'); fila.appendChild(c4);
-            let c5 = document.createElement("td"); c5.innerHTML = getVal(emp, 'id'); fila.appendChild(c5);
-
-            let c6 = document.createElement("td"); c6.className = "w3-center";
-            let btn = document.createElement("button");
-            btn.innerHTML = esConsulta ? "Ver" : "Editar";
-            btn.className = esConsulta ? "w3-button w3-blue w3-tiny" : "w3-button w3-teal w3-tiny";
-            btn.onclick = () => EditarEmpresa(ind);
-            c6.appendChild(btn);
-            fila.appendChild(c6);
-
-            tabla.appendChild(fila);
-        }
+    let btnVerC = document.getElementById("i_verContacto");
+    if (btnVerC) {
+        btnVerC.onclick = () => {
+            document.getElementById("modalInicio").style.display = "none";
+            AbrirSeccion('contactos', 'bcontactos');
+            EditarContacto(indCont);
+        };
     }
 
-    let filtroIcon = document.getElementById("filtroEmpresas");
-    let agregarBtn = document.getElementById("agregarEmpresa");
-    if (filtroIcon && agregarBtn) {
-        filtroIcon.style.display = contador > 0 ? "inline-block" : "none";
-        agregarBtn.style.display = (contador === 0 && !esConsulta) ? "inline-block" : "none";
+    let tbody = document.getElementById("i_listaDC");
+    tbody.innerHTML = "";
+    datosContactoGlobal.forEach(dc => {
+        let vals = Object.values(dc);
+        let idC = Number(getVal(dc, 'indContacto', 'IndContacto', 'contacto', 'Contacto') || vals[1] || 0);
+        let idReg = Number(getVal(dc, 'ind', 'Ind') || vals[0] || 0);
+        if (idReg !== 0 && idC === indCont) {
+            let tr = document.createElement("tr");
+            let td1 = document.createElement("td");
+            td1.style.fontWeight = "bold";
+            td1.innerText = getVal(dc, 'tipoDato', 'TipoDato', 'tipo', 'Tipo') || vals[2] || "";
+            let td2 = document.createElement("td");
+            td2.style.wordBreak = "break-all";
+            td2.style.overflowWrap = "anywhere";
+            td2.innerText = getVal(dc, 'dato', 'Dato', 'valor', 'Valor') || vals[3] || "";
+            tr.appendChild(td1);
+            tr.appendChild(td2);
+            tbody.appendChild(tr);
+        }
+    });
+
+    document.getElementById("i_descripcion").value = getVal(t, 'descripcion', 'Descripcion');
+    document.getElementById("i_estadoTarea").value = getVal(t, 'estado', 'Estado') || "No iniciada";
+    document.getElementById("i_fechaTarea").value = getVal(t, 'fechaEjecucion', 'FechaEjecucion');
+    document.getElementById("i_prioridadTarea").value = String(getVal(t, 'prioridad', 'Prioridad') || "0");
+
+    let esLectura = EsSoloLectura();
+    document.getElementById("i_descripcion").disabled = esLectura;
+    document.getElementById("i_estadoTarea").disabled = esLectura;
+    document.getElementById("i_fechaTarea").disabled = esLectura;
+    document.getElementById("i_prioridadTarea").disabled = esLectura;
+    let btnAct = document.getElementById("actualizarTarea");
+    if (btnAct) btnAct.style.display = esLectura ? "none" : "block";
+
+    document.getElementById("modalInicio").style.display = "block";
+}
+
+async function ActualizarTarea() {
+    if (EsSoloLectura()) return;
+    let t = tareasGlobal.find(x => Number(getVal(x, 'ind', 'Ind')) === tareaActualInicioInd);
+    if (!t) return;
+
+    let vector = [
+        tareaActualInicioInd,
+        Number(getVal(t, 'indContacto', 'IndContacto')),
+        getVal(t, 'fechaInicio', 'FechaInicio') || new Date().toISOString().split("T")[0],
+        document.getElementById("i_fechaTarea").value,
+        document.getElementById("i_descripcion").value,
+        document.getElementById("i_estadoTarea").value,
+        Number(document.getElementById("i_prioridadTarea").value)
+    ];
+
+    mostrarLoader("Actualizando tarea...");
+    try {
+        const res = await fetch(appFollowApp, {
+            method: "POST",
+            body: JSON.stringify({ accion: ESCRIBIR_REGISTRO, hoja: "Tareas", pos: tareaActualInicioInd, vector: vector })
+        });
+        const data = await res.json();
+        if (data.status === "OK") {
+            tareasGlobal = data.matriz || tareasGlobal;
+            document.getElementById("modalInicio").style.display = "none";
+            renderizarInterfaz();
+            showToast("Tarea actualizada.", "success");
+        }
+    } catch (e) {
+        showToast("Error al actualizar tarea.", "error");
+    } finally {
+        ocultarLoader();
+    }
+}
+
+// ============================================================================
+// EMPRESAS
+// ============================================================================
+function ListarEmpresas() {
+    let tbody = document.getElementById("bodyEmpresas");
+    if (!tbody) return;
+    tbody.innerHTML = "";
+
+    let fNom = (document.getElementById("filtroNombreEmpresa")?.value || "").toLowerCase();
+    let fCiu = (document.getElementById("filtroCiudadEmpresa")?.value || "").toLowerCase();
+    let fDep = (document.getElementById("filtroDepartamentoEmpresa")?.value || "").toLowerCase();
+    let fPai = (document.getElementById("filtroPaisEmpresa")?.value || "").toLowerCase();
+    let fId = (document.getElementById("filtroIdentificacionEmpresa")?.value || "").toLowerCase();
+
+    let esLectura = EsSoloLectura();
+    let coincidencias = 0;
+
+    for (let i = 0; i < empresasGlobal.length; i++) {
+        let e = empresasGlobal[i];
+        let ind = Number(getVal(e, 'ind', 'Ind'));
+        if (!ind || ind === 0) continue;
+
+        let nom = String(getVal(e, 'nombre', 'Nombre'));
+        let ciu = String(getVal(e, 'ciudad', 'Ciudad'));
+        let dep = String(getVal(e, 'departamento', 'Departamento'));
+        let pai = String(getVal(e, 'pais', 'Pais'));
+        let ident = String(getVal(e, 'id', 'Id', 'identificacion', 'Identificacion'));
+
+        if (fNom && !nom.toLowerCase().includes(fNom)) continue;
+        if (fCiu && !ciu.toLowerCase().includes(fCiu)) continue;
+        if (fDep && !dep.toLowerCase().includes(fDep)) continue;
+        if (fPai && !pai.toLowerCase().includes(fPai)) continue;
+        if (fId && !ident.toLowerCase().includes(fId)) continue;
+
+        coincidencias++;
+        let tr = document.createElement("tr");
+        tr.innerHTML = `
+            <td><b>${nom}</b></td>
+            <td>${ciu}</td>
+            <td>${dep}</td>
+            <td>${pai}</td>
+            <td>${ident}</td>
+            <td class="w3-center">
+                <button class="w3-button w3-tiny w3-teal w3-round" onclick="EditarEmpresa(${ind})">${esLectura ? 'Ver' : 'Editar'}</button>
+            </td>
+        `;
+        tbody.appendChild(tr);
+    }
+
+    let btnAg = document.getElementById("agregarEmpresa");
+    let icoF = document.getElementById("filtroEmpresas");
+    if (btnAg && icoF) {
+        let mostrarCrear = (!esLectura && coincidencias === 0 && fNom.length > 0);
+        btnAg.style.display = mostrarCrear ? "inline-block" : "none";
+        icoF.style.display = mostrarCrear ? "none" : "inline-block";
     }
 }
 
 function AgregarEmpresa() {
     EditarEmpresa(-1);
-    let fNom = document.getElementById("filtroNombreEmpresa");
-    if (fNom && fNom.value) document.getElementById("e_nombre").value = fNom.value;
-    let fCiu = document.getElementById("filtroCiudadEmpresa");
-    if (fCiu && fCiu.value) document.getElementById("e_ciudad").value = fCiu.value;
-    let fDep = document.getElementById("filtroDepartamentoEmpresa");
-    if (fDep && fDep.value) document.getElementById("e_departamento").value = fDep.value;
-    let fPai = document.getElementById("filtroPaisEmpresa");
-    if (fPai && fPai.value) document.getElementById("e_pais").value = fPai.value;
-    let fId = document.getElementById("filtroIdentificacionEmpresa");
-    if (fId && fId.value) document.getElementById("e_identificacion").value = fId.value;
+    document.getElementById("e_nombre").value = document.getElementById("filtroNombreEmpresa")?.value || "";
+    document.getElementById("e_ciudad").value = document.getElementById("filtroCiudadEmpresa")?.value || "";
+    document.getElementById("e_departamento").value = document.getElementById("filtroDepartamentoEmpresa")?.value || "";
+    document.getElementById("e_pais").value = document.getElementById("filtroPaisEmpresa")?.value || "";
+    document.getElementById("e_identificacion").value = document.getElementById("filtroIdentificacionEmpresa")?.value || "";
 }
 
 function EditarEmpresa(ind) {
+    empresaActualInd = Number(ind);
     CerrarContactos();
-    ventanaEmpresa.ind = ind;
-    let controles = document.getElementsByClassName("modalEmpresa");
-    let boton = document.getElementById("guardarEmpresa");
-    let esConsulta = (usuarioSesion && usuarioSesion.rol === "Consulta");
 
-    if (ind !== -1) {
-        let emp = Array.isArray(empresas) ? empresas.find(e => Number(getVal(e, 'ind')) === Number(ind)) : null;
-        if (emp) {
-            document.getElementById("e_nombre").value = getVal(emp, 'nombre');
-            document.getElementById("e_descripcion").value = getVal(emp, 'descripcion');
-            document.getElementById("e_pais").value = getVal(emp, 'pais');
-            document.getElementById("e_departamento").value = getVal(emp, 'departamento');
-            document.getElementById("e_ciudad").value = getVal(emp, 'ciudad');
-            document.getElementById("e_direccion").value = getVal(emp, 'direccion');
-            document.getElementById("e_tipoID").value = getVal(emp, 'tipoID');
-            document.getElementById("e_identificacion").value = getVal(emp, 'id');
-        }
-        for (let i = 0; i < controles.length; i++) controles[i].disabled = true;
-        if (boton) {
-            boton.style.display = esConsulta ? "none" : "block";
-            boton.innerHTML = "Editar";
-            boton.onclick = () => HabilitarEmpresa(ind);
-        }
-        ListarContactosEmpresa(ind);
+    let esLectura = EsSoloLectura();
+    document.querySelectorAll(".modalEmpresa").forEach(el => el.disabled = esLectura);
+    let btnG = document.getElementById("guardarEmpresa");
+    if (btnG) btnG.style.display = esLectura ? "none" : "block";
+
+    if (empresaActualInd === -1) {
+        document.getElementById("tituloModalEmpresa").innerText = "Nueva Empresa";
+        ["e_nombre", "e_descripcion", "e_ciudad", "e_departamento", "e_pais", "e_tipoID", "e_identificacion", "e_direccion"].forEach(id => {
+            let el = document.getElementById(id);
+            if (el) el.value = "";
+        });
+        document.getElementById("controlPanelContactos").style.display = "none";
     } else {
-        if (esConsulta) return;
-        for (let i = 0; i < controles.length; i++) {
-            controles[i].value = "";
-            controles[i].disabled = false;
-        }
-        if (boton) {
-            boton.style.display = "block";
-            boton.innerHTML = "Guardar";
-            boton.onclick = () => GuardarEmpresa(-1);
-        }
+        let e = empresasGlobal.find(x => Number(getVal(x, 'ind', 'Ind')) === empresaActualInd);
+        if (!e) return;
+        document.getElementById("tituloModalEmpresa").innerText = esLectura ? "Detalle de Empresa" : "Editar Empresa";
+        document.getElementById("e_nombre").value = getVal(e, 'nombre', 'Nombre');
+        document.getElementById("e_descripcion").value = getVal(e, 'descripcion', 'Descripcion');
+        document.getElementById("e_ciudad").value = getVal(e, 'ciudad', 'Ciudad');
+        document.getElementById("e_departamento").value = getVal(e, 'departamento', 'Departamento');
+        document.getElementById("e_pais").value = getVal(e, 'pais', 'Pais');
+        document.getElementById("e_tipoID").value = getVal(e, 'tipoId', 'TipoId', 'tipoID');
+        document.getElementById("e_identificacion").value = getVal(e, 'id', 'Id', 'identificacion');
+        document.getElementById("e_direccion").value = getVal(e, 'direccion', 'Direccion');
+        document.getElementById("controlPanelContactos").style.display = "block";
     }
     document.getElementById("modalEmpresa").style.display = "block";
 }
 
-function HabilitarEmpresa(ind) {
-    let controles = document.getElementsByClassName("modalEmpresa");
-    for (let i = 0; i < controles.length; i++) controles[i].disabled = false;
-    let boton = document.getElementById("guardarEmpresa");
-    boton.innerHTML = "Actualizar";
-    boton.onclick = () => GuardarEmpresa(ind);
+async function GuardarEmpresa() {
+    if (EsSoloLectura()) return;
+    let nombre = document.getElementById("e_nombre").value.trim();
+    if (!nombre) {
+        showToast("El nombre de la empresa es obligatorio.", "error");
+        return;
+    }
+
+    let vector = [
+        empresaActualInd,
+        nombre,
+        document.getElementById("e_descripcion").value,
+        document.getElementById("e_ciudad").value,
+        document.getElementById("e_departamento").value,
+        document.getElementById("e_pais").value,
+        document.getElementById("e_tipoID").value,
+        document.getElementById("e_identificacion").value,
+        document.getElementById("e_direccion").value
+    ];
+
+    mostrarLoader("Guardando empresa...");
+    try {
+        const res = await fetch(appFollowApp, {
+            method: "POST",
+            body: JSON.stringify({ accion: ESCRIBIR_REGISTRO, hoja: "Empresas", pos: empresaActualInd, vector: vector })
+        });
+        const data = await res.json();
+        if (data.status === "OK") {
+            empresasGlobal = data.matriz || empresasGlobal;
+            ListarEmpresas();
+            document.getElementById("modalEmpresa").style.display = "none";
+            showToast("Empresa guardada correctamente.", "success");
+        }
+    } catch (e) {
+        showToast("Error al guardar empresa.", "error");
+    } finally {
+        ocultarLoader();
+    }
 }
 
 function AbrirContactos() {
-    document.getElementById('panelContactos').style.width = "500px";
-    document.getElementById("cancelarEmpresa").disabled = true;
-    document.getElementById("guardarEmpresa").disabled = true;
+    let panel = document.getElementById("panelContactos");
+    if (panel) panel.style.width = "450px";
+    let tbody = document.getElementById("e_listaC");
+    if (!tbody) return;
+    tbody.innerHTML = "";
+    contactosGlobal.forEach(c => {
+        let ind = Number(getVal(c, 'ind', 'Ind'));
+        let indEmp = Number(getVal(c, 'indEmpresa', 'IndEmpresa'));
+        if (ind > 0 && indEmp === empresaActualInd) {
+            let tr = document.createElement("tr");
+            tr.innerHTML = `
+                <td>${getVal(c, 'nombre', 'Nombre')}</td>
+                <td>${getVal(c, 'apellido', 'Apellido')}</td>
+                <td>${getVal(c, 'cargo', 'Cargo')}</td>
+                <td class="w3-center"><button class="w3-button w3-tiny w3-teal" onclick="VerContacto(${ind})">Abrir</button></td>
+            `;
+            tbody.appendChild(tr);
+        }
+    });
 }
 
 function CerrarContactos() {
-    document.getElementById('panelContactos').style.width = "0";
-    document.getElementById("cancelarEmpresa").disabled = false;
-    document.getElementById("guardarEmpresa").disabled = false;
-}
-
-function ListarContactosEmpresa(indEmpresa) {
-    let tabla = document.getElementById("e_listaC");
-    if (!tabla) return;
-    tabla.innerHTML = "";
-    if (!Array.isArray(contactos)) return;
-
-    for (let i = 1; i < contactos.length; i++) {
-        let c = contactos[i];
-        if (Number(getVal(c, 'indEmpresa')) === Number(indEmpresa)) {
-            let indC = Number(getVal(c, 'ind'));
-            let fila = document.createElement("tr");
-
-            let c1 = document.createElement("td"); c1.innerHTML = getVal(c, 'nombre'); fila.appendChild(c1);
-            let c2 = document.createElement("td"); c2.innerHTML = getVal(c, 'apellido'); fila.appendChild(c2);
-            let c3 = document.createElement("td"); c3.innerHTML = getVal(c, 'cargo'); fila.appendChild(c3);
-
-            let c4 = document.createElement("td"); c4.className = "w3-center";
-            let btn = document.createElement("button");
-            btn.innerHTML = "Ver";
-            btn.className = "w3-button w3-teal w3-tiny";
-            btn.onclick = () => VerContacto(indC);
-            c4.appendChild(btn);
-            fila.appendChild(c4);
-
-            tabla.appendChild(fila);
-        }
-    }
+    let panel = document.getElementById("panelContactos");
+    if (panel) panel.style.width = "0";
 }
 
 function VerContacto(ind) {
+    document.getElementById("modalEmpresa").style.display = "none";
+    AbrirSeccion('contactos', 'bcontactos');
     EditarContacto(ind);
-    if (ind === -1) {
-        document.getElementById("c_empresa").value = ventanaEmpresa.ind;
+    if (ind === -1 && empresaActualInd > 0) {
+        document.getElementById("c_empresa").value = empresaActualInd;
+        ActualizarBotonVerEmpresa();
     }
 }
 
-function FiltraNombreContacto(c) {
-    let f = document.getElementById("filtroNombreContacto");
-    if (!f || !f.value) return true;
-    return getVal(c, 'nombre').toLowerCase().includes(f.value.toLowerCase());
-}
-function FiltraApellidoContacto(c) {
-    let f = document.getElementById("filtroApellidoContacto");
-    if (!f || !f.value) return true;
-    return getVal(c, 'apellido').toLowerCase().includes(f.value.toLowerCase());
-}
-function FiltraCargoContacto(c) {
-    let f = document.getElementById("filtroCargoContacto");
-    if (!f || !f.value) return true;
-    return getVal(c, 'cargo').toLowerCase().includes(f.value.toLowerCase());
-}
-function FiltraEmpresaContacto(c) {
-    let f = document.getElementById("filtroEmpresaContacto");
-    if (!f || !f.value) return true;
-    let indE = Number(getVal(c, 'indEmpresa'));
-    let emp = Array.isArray(empresas) ? empresas.find(e => Number(getVal(e, 'ind')) === indE) : null;
-    let nombreEmp = emp ? getVal(emp, 'nombre') : "";
-    return nombreEmp.toLowerCase().includes(f.value.toLowerCase());
-}
-
+// ============================================================================
+// CONTACTOS, DATOS DE CONTACTO, SEGUIMIENTO Y TAREAS
+// ============================================================================
 function ListarContactos() {
-    let tabla = document.getElementById("bodyContactos");
-    if (!tabla) return;
-    tabla.innerHTML = "";
+    let tbody = document.getElementById("bodyContactos");
+    if (!tbody) return;
+    tbody.innerHTML = "";
 
-    if (!Array.isArray(contactos) || contactos.length <= 1) return;
+    let fNom = (document.getElementById("filtroNombreContacto")?.value || "").toLowerCase();
+    let fApe = (document.getElementById("filtroApellidoContacto")?.value || "").toLowerCase();
+    let fCar = (document.getElementById("filtroCargoContacto")?.value || "").toLowerCase();
+    let fEmp = (document.getElementById("filtroEmpresaContacto")?.value || "").toLowerCase();
 
-    let esConsulta = (usuarioSesion && usuarioSesion.rol === "Consulta");
-    let contador = 0;
-    for (let i = 1; i < contactos.length; i++) {
-        let c = contactos[i];
-        if (c && FiltraNombreContacto(c) && FiltraApellidoContacto(c) && FiltraCargoContacto(c) && FiltraEmpresaContacto(c)) {
-            contador++;
-            let ind = Number(getVal(c, 'ind'));
-            let indE = Number(getVal(c, 'indEmpresa'));
-            let emp = Array.isArray(empresas) ? empresas.find(e => Number(getVal(e, 'ind')) === indE) : null;
-            let nombreEmp = emp ? getVal(emp, 'nombre') : "N/A";
+    let esLectura = EsSoloLectura();
+    let coincidencias = 0;
 
-            let fila = document.createElement("tr");
-            let c1 = document.createElement("td"); c1.innerHTML = getVal(c, 'nombre'); fila.appendChild(c1);
-            let c2 = document.createElement("td"); c2.innerHTML = getVal(c, 'apellido'); fila.appendChild(c2);
-            let c3 = document.createElement("td"); c3.innerHTML = getVal(c, 'cargo'); fila.appendChild(c3);
-            let c4 = document.createElement("td"); c4.innerHTML = nombreEmp; fila.appendChild(c4);
+    for (let i = 0; i < contactosGlobal.length; i++) {
+        let c = contactosGlobal[i];
+        let ind = Number(getVal(c, 'ind', 'Ind'));
+        if (!ind || ind === 0) continue;
 
-            let c5 = document.createElement("td"); c5.className = "w3-center";
-            let btn = document.createElement("button");
-            btn.innerHTML = esConsulta ? "Ver" : "Editar";
-            btn.className = esConsulta ? "w3-button w3-blue w3-tiny" : "w3-button w3-teal w3-tiny";
-            btn.onclick = () => EditarContacto(ind);
-            c5.appendChild(btn);
-            fila.appendChild(c5);
+        let nom = String(getVal(c, 'nombre', 'Nombre'));
+        let ape = String(getVal(c, 'apellido', 'Apellido'));
+        let car = String(getVal(c, 'cargo', 'Cargo'));
+        let indEmp = Number(getVal(c, 'indEmpresa', 'IndEmpresa') || -1);
+        let empObj = empresasGlobal.find(e => Number(getVal(e, 'ind', 'Ind')) === indEmp);
+        let nomEmp = empObj ? String(getVal(empObj, 'nombre', 'Nombre')) : "Independiente";
 
-            tabla.appendChild(fila);
-        }
+        if (fNom && !nom.toLowerCase().includes(fNom)) continue;
+        if (fApe && !ape.toLowerCase().includes(fApe)) continue;
+        if (fCar && !car.toLowerCase().includes(fCar)) continue;
+        if (fEmp && !nomEmp.toLowerCase().includes(fEmp)) continue;
+
+        coincidencias++;
+        let tr = document.createElement("tr");
+        tr.innerHTML = `
+            <td><b>${nom}</b></td>
+            <td>${ape}</td>
+            <td>${car}</td>
+            <td>${nomEmp}</td>
+            <td class="w3-center">
+                <button class="w3-button w3-tiny w3-teal w3-round" onclick="EditarContacto(${ind})">${esLectura ? 'Ver' : 'Editar'}</button>
+            </td>
+        `;
+        tbody.appendChild(tr);
     }
 
-    let filtroIcon = document.getElementById("filtroContactos");
-    let agregarBtn = document.getElementById("agregarContacto");
-    if (filtroIcon && agregarBtn) {
-        filtroIcon.style.display = contador > 0 ? "inline-block" : "none";
-        agregarBtn.style.display = (contador === 0 && !esConsulta) ? "inline-block" : "none";
+    let btnAg = document.getElementById("agregarContacto");
+    let icoF = document.getElementById("filtroContactos");
+    if (btnAg && icoF) {
+        let mostrarCrear = (!esLectura && coincidencias === 0 && (fNom.length > 0 || fApe.length > 0));
+        btnAg.style.display = mostrarCrear ? "inline-block" : "none";
+        icoF.style.display = mostrarCrear ? "none" : "inline-block";
     }
 }
 
 function AgregarContacto() {
     EditarContacto(-1);
-    let fNom = document.getElementById("filtroNombreContacto");
-    if (fNom && fNom.value) document.getElementById("c_nombre").value = fNom.value;
-    let fApe = document.getElementById("filtroApellidoContacto");
-    if (fApe && fApe.value) document.getElementById("c_apellido").value = fApe.value;
-    let fCar = document.getElementById("filtroCargoContacto");
-    if (fCar && fCar.value) document.getElementById("c_cargo").value = fCar.value;
+    document.getElementById("c_nombre").value = document.getElementById("filtroNombreContacto")?.value || "";
+    document.getElementById("c_apellido").value = document.getElementById("filtroApellidoContacto")?.value || "";
+    document.getElementById("c_cargo").value = document.getElementById("filtroCargoContacto")?.value || "";
+}
+
+function EsEmpresa() {
+    let chk = document.getElementById("c_esEmpresa")?.checked;
+    let sel = document.getElementById("c_empresa");
+    if (sel) {
+        if (chk) sel.value = "-1";
+        sel.disabled = chk || EsSoloLectura();
+    }
+    ActualizarBotonVerEmpresa();
 }
 
 function EditarContacto(ind) {
-    contactoActualInd = ind;
+    contactoActualInd = Number(ind);
     CerrarPanel();
 
     let selEmp = document.getElementById("c_empresa");
-    selEmp.innerHTML = `<option value="-1">-- Independiente / Sin Empresa --</option>`;
+    selEmp.innerHTML = `<option value="-1">-- Independiente / Crear Empresa Propia --</option>`;
     empresasGlobal.forEach(e => {
         let idE = Number(getVal(e, 'ind', 'Ind'));
         if (idE > 0) {
@@ -793,7 +845,7 @@ function EditarContacto(ind) {
     let btnGuardar = document.getElementById("guardarContacto");
     if (btnGuardar) btnGuardar.style.display = esLectura ? "none" : "block";
 
-    if (ind === -1) {
+    if (contactoActualInd === -1) {
         document.getElementById("tituloModalContacto").innerText = "Nuevo Contacto";
         document.getElementById("c_nombre").value = "";
         document.getElementById("c_apellido").value = "";
@@ -803,7 +855,7 @@ function EditarContacto(ind) {
         selEmp.disabled = esLectura;
         document.getElementById("controlPanel").style.display = "none";
     } else {
-        let c = contactosGlobal.find(x => Number(getVal(x, 'ind', 'Ind')) === Number(ind));
+        let c = contactosGlobal.find(x => Number(getVal(x, 'ind', 'Ind')) === contactoActualInd);
         if (!c) return;
         document.getElementById("tituloModalContacto").innerText = esLectura ? "Detalle del Contacto" : "Editar Contacto";
         document.getElementById("c_nombre").value = getVal(c, 'nombre', 'Nombre');
@@ -840,1245 +892,392 @@ function AbrirEmpresaDesdeContacto() {
     }
 }
 
-function HabilitarContacto(ind) {
-    let controles = document.getElementsByClassName("modalContacto");
-    for (let i = 0; i < controles.length; i++) controles[i].disabled = false;
-    let controlesPanel = document.getElementsByClassName("c_controlPanel");
-    for (let i = 0; i < controlesPanel.length; i++) controlesPanel[i].disabled = true;
-    let boton = document.getElementById("guardarContacto");
-    boton.innerHTML = "Actualizar";
-    boton.onclick = () => GuardarContacto(ind);
-}
-
-function EsEmpresa() {
-    let selector = document.getElementById("c_empresa");
-    if (document.getElementById("c_esEmpresa").checked) {
-        selector.disabled = true;
-        selector.value = "";
-    } else {
-        selector.disabled = false;
-        selector.value = -1;
+async function GuardarContacto() {
+    if (EsSoloLectura()) return;
+    let nom = document.getElementById("c_nombre").value.trim();
+    if (!nom) {
+        showToast("El nombre del contacto es obligatorio.", "error");
+        return;
     }
-}
 
-function CargarEmpresas(selector) {
-    if (!selector) return;
-    selector.innerHTML = "<option value='-1'>Seleccione la empresa</option>";
-    if (!Array.isArray(empresas)) return;
-    for (let i = 1; i < empresas.length; i++) {
-        let ind = Number(getVal(empresas[i], 'ind'));
-        let nom = getVal(empresas[i], 'nombre');
-        selector.innerHTML += `<option value="${ind}">${nom}</option>`;
+    let vector = [
+        contactoActualInd,
+        nom,
+        document.getElementById("c_apellido").value.trim(),
+        document.getElementById("c_cargo").value.trim(),
+        Number(document.getElementById("c_empresa").value)
+    ];
+
+    mostrarLoader("Guardando contacto...");
+    try {
+        const res = await fetch(appFollowApp, {
+            method: "POST",
+            body: JSON.stringify({ accion: ESCRIBE_CONTACTO, pos: contactoActualInd, contacto: vector })
+        });
+        const data = await res.json();
+        if (data.status === "OK") {
+            empresasGlobal = data.empresas || empresasGlobal;
+            contactosGlobal = data.contactos || contactosGlobal;
+            ListarContactos();
+            ListarEmpresas();
+            document.getElementById("modalContacto").style.display = "none";
+            showToast("Contacto guardado.", "success");
+        }
+    } catch (e) {
+        showToast("Error al guardar contacto.", "error");
+    } finally {
+        ocultarLoader();
     }
 }
 
 function AbrirPanel(tipo) {
-    const panel = document.getElementById('panelLateral');
-    const titulo = document.getElementById('tituloPanel');
-    const datosPorTipo = {
-        'datos': { titulo: 'Datos de Contacto', html: 'c_panelDatos' },
-        'seguimiento': { titulo: 'Historial de Seguimiento', html: 'c_panelSeguimiento' },
-        'tareas': { titulo: 'Tareas Pendientes', html: 'c_panelTareas' }
-    };
-    titulo.innerText = datosPorTipo[tipo].titulo;
-    let paneles = document.getElementsByClassName("c_panelLateral");
-    for (let i = 0; i < paneles.length; i++) paneles[i].style.display = "none";
-    document.getElementById(datosPorTipo[tipo].html).style.display = "block";
-    document.getElementById("c_botonCancelar").disabled = true;
-    document.getElementById("guardarContacto").disabled = true;
-    panel.style.width = "500px";
+    let panel = document.getElementById("panelLateral");
+    if (panel) panel.style.width = "500px";
+
+    document.querySelectorAll(".c_panelLateral").forEach(p => p.style.display = "none");
+
+    if (tipo === "datos") {
+        document.getElementById("tituloPanel").innerText = "Datos de Contacto";
+        document.getElementById("c_panelDatos").style.display = "block";
+        ListarDatosContacto(contactoActualInd);
+    } else if (tipo === "seguimiento") {
+        document.getElementById("tituloPanel").innerText = "Historial de Seguimiento";
+        document.getElementById("c_panelSeguimiento").style.display = "block";
+        document.getElementById("fechaRegistroSeguimiento").value = new Date().toISOString().split("T")[0];
+        ListarSeguimiento(contactoActualInd);
+    } else if (tipo === "tareas") {
+        document.getElementById("tituloPanel").innerText = "Tareas del Contacto";
+        document.getElementById("c_panelTareas").style.display = "block";
+        ListarTareas(contactoActualInd);
+    }
 }
 
 function CerrarPanel() {
-    document.getElementById('panelLateral').style.width = "0";
-    document.getElementById("c_botonCancelar").disabled = false;
-    document.getElementById("guardarContacto").disabled = false;
+    let panel = document.getElementById("panelLateral");
+    if (panel) panel.style.width = "0";
 }
 
-function ListarTiposDato() {
-    let lista = document.getElementById("listaTiposDato");
-    if (!lista || !Array.isArray(datosContacto)) return;
-    lista.innerHTML = "";
-    const tiposUnicos = [...new Set(datosContacto.map(d => getVal(d, 'tipoDato')))];
-    tiposUnicos.forEach(tipo => {
-        if (tipo) {
-            const opcion = document.createElement("option");
-            opcion.value = tipo;
-            lista.appendChild(opcion);
+function ListarDatosContacto(indContacto) {
+    let tbody = document.getElementById("c_listaDC");
+    if (!tbody) return;
+    tbody.innerHTML = "";
+
+    let dl = document.getElementById("listaTiposDato");
+    if (dl) {
+        let tiposUnicos = new Set(["Correo", "Teléfono", "WhatsApp", "LinkedIn", "Dirección"]);
+        datosContactoGlobal.forEach(d => {
+            let t = getVal(d, 'tipoDato', 'TipoDato', 'tipo', 'Tipo');
+            if (t) tiposUnicos.add(t);
+        });
+        dl.innerHTML = Array.from(tiposUnicos).map(t => `<option value="${t}">`).join("");
+    }
+
+    let esLectura = EsSoloLectura();
+    datosContactoGlobal.forEach(dc => {
+        let vals = Object.values(dc);
+        let idReg = Number(getVal(dc, 'ind', 'Ind') || vals[0] || 0);
+        let idCont = Number(getVal(dc, 'indContacto', 'IndContacto', 'contacto', 'Contacto') || vals[1] || 0);
+        if (idReg !== 0 && idCont === Number(indContacto)) {
+            let tr = document.createElement("tr");
+            let tdTipo = document.createElement("td");
+            tdTipo.innerText = getVal(dc, 'tipoDato', 'TipoDato', 'tipo', 'Tipo') || vals[2] || "";
+            let tdDato = document.createElement("td");
+            tdDato.style.wordBreak = "break-all";
+            tdDato.innerText = getVal(dc, 'dato', 'Dato', 'valor', 'Valor') || vals[3] || "";
+            let tdAcc = document.createElement("td");
+            tdAcc.className = "w3-center";
+            if (!esLectura) {
+                let btn = document.createElement("button");
+                btn.className = "w3-button w3-tiny w3-teal w3-round";
+                btn.innerText = "Copiar";
+                btn.onclick = () => {
+                    navigator.clipboard?.writeText(tdDato.innerText);
+                    showToast("Copiado al portapapeles", "info");
+                };
+                tdAcc.appendChild(btn);
+            }
+            tr.appendChild(tdTipo);
+            tr.appendChild(tdDato);
+            tr.appendChild(tdAcc);
+            tbody.appendChild(tr);
         }
     });
 }
 
-function ListarDatosContacto(indContacto) {
-    let tabla = document.getElementById("c_listaDC");
-    if (!tabla || !Array.isArray(datosContacto)) return;
-    tabla.innerHTML = "";
-    let esConsulta = (usuarioSesion && usuarioSesion.rol === "Consulta");
+function ValidarDatoContacto() {}
 
-    for (let i = 0; i < datosContacto.length; i++) {
-        let d = datosContacto[i];
-        if (!d) continue;
-        let vals = Object.values(d);
-        let indD = Number(getVal(d, 'ind', 'Ind') || vals[0] || 0);
-        if (indD === 0) continue;
-
-        let idC = Number(getVal(d, 'indContacto', 'IndContacto', 'indcontacto', 'contacto', 'Contacto', 'idContacto') || vals[1] || -1);
-        if (idC === Number(indContacto)) {
-            let tipo = getVal(d, 'tipoDato', 'TipoDato', 'tipodato', 'tipo', 'Tipo', 'nombreDato', 'NombreDato') || (vals[2] !== undefined ? String(vals[2]) : "");
-            let valor = getVal(d, 'dato', 'Dato', 'valor', 'Valor') || (vals[3] !== undefined ? String(vals[3]) : "");
-
-            let tr = document.createElement("tr");
-            
-            let tdTipo = document.createElement("td");
-            tdTipo.id = "tipoDato" + indD;
-            tdTipo.style.wordBreak = "break-word";
-            tdTipo.innerText = tipo;
-
-            let tdDato = document.createElement("td");
-            tdDato.id = "dato" + indD;
-            tdDato.style.wordBreak = "break-all";
-            tdDato.innerText = valor;
-
-            let tdBtn = document.createElement("td");
-            tdBtn.id = "bDatosContacto" + indD;
-            tdBtn.className = "w3-center";
-
-            if (!esConsulta) {
-                let btn = document.createElement("button");
-                btn.className = "w3-button w3-teal w3-tiny datoContacto";
-                btn.innerText = "Editar";
-                btn.onclick = () => EditarDatoContacto(indD);
-                tdBtn.appendChild(btn);
-            } else {
-                tdBtn.innerText = "-";
-            }
-
-            tr.appendChild(tdTipo);
-            tr.appendChild(tdDato);
-            tr.appendChild(tdBtn);
-            tabla.appendChild(tr);
-        }
+async function AgregarDatoContacto() {
+    if (EsSoloLectura()) return;
+    let tipo = document.getElementById("nuevoTipoDato").value.trim();
+    let dato = document.getElementById("nuevoDato").value.trim();
+    if (!tipo || !dato) {
+        showToast("Completa el tipo y el dato.", "error");
+        return;
     }
-}
 
-function EditarDatoContacto(ind) {
-    let celdaTipo = document.getElementById("tipoDato" + ind);
-    let celdaDato = document.getElementById("dato" + ind);
-    let celdaBoton = document.getElementById("bDatosContacto" + ind);
-    if (!celdaTipo || !celdaDato || !celdaBoton) return;
-
-    let valTipo = celdaTipo.innerText;
-    let valDato = celdaDato.innerText;
-
-    celdaTipo.innerHTML = `<input type="text" list="listaTiposDato" id="editaTipoDato" class="w3-input w3-border" value="${valTipo.replace(/"/g, '&quot;')}">`;
-    celdaDato.innerHTML = `<input type="text" id="editaDato" class="w3-input w3-border" value="${valDato.replace(/"/g, '&quot;')}">`;
-    celdaBoton.innerHTML = `
-        <button class="w3-button w3-green w3-tiny" onclick="GuardarDatoContacto(${ind})">✓</button>
-        <button class="w3-button w3-red w3-tiny" onclick="ListarDatosContacto(${ventanaContacto.ind})">✕</button>`;
-}
-
-function LimpiaDatosContacto() {
-    document.getElementById("nuevoTipoDato").value = "";
-    document.getElementById("nuevoDato").value = "";
-    document.getElementById("botonAgregrarDatoContacto").disabled = true;
-}
-
-function ValidarDatoContacto(ind = -1) {
-    if (ind === -1) {
-        let t = document.getElementById("nuevoTipoDato").value;
-        let d = document.getElementById("nuevoDato").value;
-        document.getElementById("botonAgregrarDatoContacto").disabled = !(t !== "" && d !== "");
+    let vector = [-1, contactoActualInd, tipo, dato];
+    mostrarLoader("Agregando dato...");
+    try {
+        const res = await fetch(appFollowApp, {
+            method: "POST",
+            body: JSON.stringify({ accion: ESCRIBIR_REGISTRO, hoja: "DatosContacto", pos: -1, vector: vector })
+        });
+        const data = await res.json();
+        if (data.status === "OK") {
+            datosContactoGlobal = data.matriz || datosContactoGlobal;
+            document.getElementById("nuevoTipoDato").value = "";
+            document.getElementById("nuevoDato").value = "";
+            ListarDatosContacto(contactoActualInd);
+            showToast("Dato agregado.", "success");
+        }
+    } catch (e) {
+        showToast("Error al guardar dato.", "error");
+    } finally {
+        ocultarLoader();
     }
 }
 
 function ListarSeguimiento(indContacto) {
-    let panel = document.getElementById("listaRegistrosSeguimiento");
-    if (!panel || !Array.isArray(seguimiento)) return;
-    panel.innerHTML = "";
-    for (let i = seguimiento.length - 1; i >= 1; i--) {
-        let s = seguimiento[i];
-        if (Number(getVal(s, 'indContacto')) === Number(indContacto)) {
-            let indS = Number(getVal(s, 'ind'));
-            let fechaStr = String(getVal(s, 'fecha')).slice(0, 10);
-            let item = `<div class="panel-item-card" id="celdaSeguimiento${indS}">
-                <div class="w3-row">
-                    <div class="w3-col s9" style="word-break: break-word;">
-                        <span class="w3-tag w3-teal w3-round w3-tiny">${fechaStr}</span>
-                        <p style="margin: 6px 0 0 0; white-space: pre-wrap;">${getVal(s, 'registro')}</p>
-                    </div>
-                    <div class="w3-col s3 w3-right-align">
-                        <button class="w3-button w3-teal w3-tiny w3-round" onclick="EditarSeguimiento(${i})">Editar</button>
-                    </div>
-                </div>
-            </div>`;
-            panel.innerHTML += item;
-        }
+    let cont = document.getElementById("listaRegistrosSeguimiento");
+    if (!cont) return;
+    cont.innerHTML = "";
+
+    let registros = seguimientoGlobal.filter(s => {
+        let idR = Number(getVal(s, 'ind', 'Ind'));
+        let idC = Number(getVal(s, 'indContacto', 'IndContacto'));
+        return idR > 0 && idC === Number(indContacto);
+    }).reverse();
+
+    if (registros.length === 0) {
+        cont.innerHTML = `<p class="w3-text-grey w3-center">No hay registros de seguimiento aún.</p>`;
+        return;
     }
+
+    registros.forEach(r => {
+        let card = document.createElement("div");
+        card.className = "panel-item-card";
+        card.innerHTML = `
+            <div class="w3-tiny w3-text-teal"><b><i class="fa fa-calendar"></i> ${getVal(r, 'fecha', 'Fecha')}</b></div>
+            <div style="margin-top:4px; white-space: pre-wrap;">${getVal(r, 'registro', 'Registro')}</div>
+        `;
+        cont.appendChild(card);
+    });
 }
 
-function EditarSeguimiento(i) {
-    let s = seguimiento[i];
-    let indS = Number(getVal(s, 'ind'));
-    let celda = document.getElementById("celdaSeguimiento" + indS);
-    if (!celda) return;
-    celda.innerHTML = `
-        <div class="w3-row-padding" style="margin: 0 -8px;">
-            <div class="w3-col s12 w3-margin-bottom">
-                <textarea id="actualizacionSeguimiento" class="w3-input w3-border w3-round" rows="3" style="width:100%; box-sizing:border-box;">${getVal(s, 'registro')}</textarea>
-            </div>
-            <div class="w3-col s12 w3-right-align">
-                <button class="w3-button w3-green w3-tiny w3-round" onclick="GuardarSeguimiento(${i})">✓ Guardar</button>
-                <button class="w3-button w3-red w3-tiny w3-round" onclick="ListarSeguimiento(${ventanaContacto.ind})">✕ Cancelar</button>
-            </div>
-        </div>`;
-}
+function ValidarSeguimiento() {}
 
-function LimpiaSeguimiento() {
-    document.getElementById("fechaRegistroSeguimiento").value = "";
-    document.getElementById("registroSeguimiento").value = "";
-    document.getElementById("botonGuardarSeguimiento").disabled = true;
-}
+async function GuardarSeguimiento(pos) {
+    if (EsSoloLectura()) return;
+    let fecha = document.getElementById("fechaRegistroSeguimiento").value;
+    let texto = document.getElementById("registroSeguimiento").value.trim();
+    if (!fecha || !texto) {
+        showToast("Ingresa fecha y descripción del seguimiento.", "error");
+        return;
+    }
 
-function ValidarSeguimiento() {
-    let f = document.getElementById("fechaRegistroSeguimiento").value;
-    let r = document.getElementById("registroSeguimiento").value;
-    document.getElementById("botonGuardarSeguimiento").disabled = !(f !== "" && r !== "");
+    let vector = [pos, contactoActualInd, fecha, texto];
+    mostrarLoader("Guardando seguimiento...");
+    try {
+        const res = await fetch(appFollowApp, {
+            method: "POST",
+            body: JSON.stringify({ accion: ESCRIBIR_REGISTRO, hoja: "Seguimiento", pos: pos, vector: vector })
+        });
+        const data = await res.json();
+        if (data.status === "OK") {
+            seguimientoGlobal = data.matriz || seguimientoGlobal;
+            document.getElementById("registroSeguimiento").value = "";
+            ListarSeguimiento(contactoActualInd);
+            showToast("Seguimiento registrado.", "success");
+        }
+    } catch (e) {
+        showToast("Error al guardar seguimiento.", "error");
+    } finally {
+        ocultarLoader();
+    }
 }
 
 function ListarTareas(indContacto) {
-    let panel = document.getElementById("listaTareas");
-    if (!panel || !Array.isArray(tareas)) return;
-    panel.innerHTML = "";
-    const badgeColors = ["w3-blue", "w3-green", "w3-orange", "w3-red"];
-    let esConsulta = (usuarioSesion && usuarioSesion.rol === "Consulta");
+    let cont = document.getElementById("listaTareas");
+    if (!cont) return;
+    cont.innerHTML = "";
 
-    for (let i = tareas.length - 1; i >= 0; i--) {
-        let t = tareas[i];
-        if (!t) continue;
+    let tareas = tareasGlobal.filter(t => {
+        let idT = Number(getVal(t, 'ind', 'Ind'));
+        let idC = Number(getVal(t, 'indContacto', 'IndContacto'));
+        return idT > 0 && idC === Number(indContacto);
+    });
+
+    if (tareas.length === 0) {
+        cont.innerHTML = `<p class="w3-text-grey w3-center">No hay tareas registradas para este contacto.</p>`;
+        return;
+    }
+
+    let esLectura = EsSoloLectura();
+    let etiquetasPrio = ["Baja", "Media", "Alta", "Máxima"];
+
+    tareas.forEach(t => {
         let indT = Number(getVal(t, 'ind', 'Ind'));
-        if (indT === 0) continue;
+        let desc = getVal(t, 'descripcion', 'Descripcion');
+        let fecha = getVal(t, 'fechaEjecucion', 'FechaEjecucion');
+        let est = getVal(t, 'estado', 'Estado') || "No iniciada";
+        let prio = Number(getVal(t, 'prioridad', 'Prioridad') || 0);
 
-        if (Number(getVal(t, 'indContacto', 'IndContacto', 'indcontacto')) === Number(indContacto)) {
-            let fechaStr = FechaEnInput(getVal(t, 'fechaEjecucion', 'FechaEjecucion', 'fecha'));
-            let prioNum = Number(getVal(t, 'prioridad', 'Prioridad')) || 0;
-            let prioStr = prioridades[prioNum] || "Baja";
-            let color = badgeColors[prioNum] || "w3-grey";
-            let desc = getVal(t, 'descripcion', 'Descripcion');
-            let est = getVal(t, 'estado', 'Estado');
+        let card = document.createElement("div");
+        card.className = "panel-item-card";
+        card.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span class="w3-tiny w3-text-teal"><b>Vence: ${fecha || 'Sin fecha'}</b> • Prio: ${etiquetasPrio[prio] || 'Baja'}</span>
+                <span class="w3-tag w3-tiny w3-round w3-light-grey">${est}</span>
+            </div>
+            <div style="margin:6px 0; white-space: pre-wrap;">${desc}</div>
+            ${!esLectura ? `<button class="w3-button w3-tiny w3-teal w3-round" onclick="AtenderTarea(${indT})"><i class="fa fa-edit"></i> Editar / Atender</button>` : ''}
+        `;
+        cont.appendChild(card);
+    });
+}
 
-            let card = document.createElement("div");
-            card.className = "panel-item-card";
-            card.id = "filaTarea" + indT;
+function ValidarTarea() {}
 
-            let row = document.createElement("div");
-            row.className = "w3-row";
+async function GuardarTarea(pos) {
+    if (EsSoloLectura()) return;
+    let desc = document.getElementById("descripcionTarea").value.trim();
+    let fecha = document.getElementById("fechaTarea").value;
+    let prio = Number(document.getElementById("prioridadTarea").value || 0);
+    let est = document.getElementById("estadoTarea").value || "No iniciada";
 
-            let colInfo = document.createElement("div");
-            colInfo.className = esConsulta ? "w3-col s12" : "w3-col s9";
-            colInfo.style.wordBreak = "break-word";
-            colInfo.innerHTML = `
-                <span class="w3-badge ${color} w3-tiny">${prioStr}</span>
-                <span class="w3-text-grey w3-tiny w3-margin-left"><i class="fa fa-calendar"></i> ${fechaStr}</span>
-                <p style="margin: 4px 0; font-weight: bold; white-space: pre-wrap;">${desc}</p>
-                <small class="w3-text-teal">Estado: ${est}</small>`;
+    if (!desc || !fecha) {
+        showToast("Ingresa descripción y fecha de ejecución.", "error");
+        return;
+    }
 
-            row.appendChild(colInfo);
+    let hoy = new Date().toISOString().split("T")[0];
+    let vector = [Number(pos), contactoActualInd, hoy, fecha, desc, est, prio];
 
-            if (!esConsulta) {
-                let colBtn = document.createElement("div");
-                colBtn.className = "w3-col s3 w3-right-align";
-                let btnEdit = document.createElement("button");
-                btnEdit.className = "w3-button w3-teal w3-tiny w3-round";
-                btnEdit.innerText = "Editar";
-                btnEdit.onclick = () => EditarTarea(i);
-                colBtn.appendChild(btnEdit);
-                row.appendChild(colBtn);
-            }
-
-            card.appendChild(row);
-            panel.appendChild(card);
+    mostrarLoader("Guardando tarea...");
+    try {
+        const res = await fetch(appFollowApp, {
+            method: "POST",
+            body: JSON.stringify({ accion: ESCRIBIR_REGISTRO, hoja: "Tareas", pos: Number(pos), vector: vector })
+        });
+        const data = await res.json();
+        if (data.status === "OK") {
+            tareasGlobal = data.matriz || tareasGlobal;
+            document.getElementById("descripcionTarea").value = "";
+            ListarTareas(contactoActualInd);
+            renderizarInterfaz();
+            showToast("Tarea guardada.", "success");
         }
+    } catch (e) {
+        showToast("Error al guardar tarea.", "error");
+    } finally {
+        ocultarLoader();
     }
 }
 
-function EditarTarea(i) {
-    let t = tareas[i];
-    if (!t) return;
-    let indT = Number(getVal(t, 'ind', 'Ind'));
-    let fila = document.getElementById("filaTarea" + indT);
-    if (!fila) return;
-
-    let descVal = getVal(t, 'descripcion', 'Descripcion');
-    let estVal = getVal(t, 'estado', 'Estado') || "No iniciada";
-    let prioVal = getVal(t, 'prioridad', 'Prioridad') || "0";
-    let fechaVal = FechaEnInput(getVal(t, 'fechaEjecucion', 'FechaEjecucion', 'fecha'));
-
-    fila.innerHTML = `
-        <div class="w3-row-padding" style="margin: 0 -8px;">
-            <div class="w3-col s12 w3-margin-bottom">
-                <label class="w3-tiny w3-text-teal"><b>Descripción:</b></label>
-                <textarea id="e_descripcionTarea_${indT}" class="w3-input w3-border w3-round" rows="2" style="width:100%; box-sizing:border-box;">${descVal}</textarea>
-            </div>
-            <div class="w3-col s6 w3-margin-bottom">
-                <label class="w3-tiny w3-text-teal"><b>Estado:</b></label>
-                <select id="e_estadoTarea_${indT}" class="w3-select w3-border w3-round">
-                    <option value="No iniciada">No iniciada</option>
-                    <option value="Iniciada">Iniciada</option>
-                    <option value="Terminada">Terminada</option>
-                    <option value="Suspendida">Suspendida</option>
-                    <option value="Cancelada">Cancelada</option>
-                </select>
-            </div>
-            <div class="w3-col s6 w3-margin-bottom">
-                <label class="w3-tiny w3-text-teal"><b>Prioridad:</b></label>
-                <select id="e_prioridadTarea_${indT}" class="w3-select w3-border w3-round">
-                    <option value="0">Baja</option>
-                    <option value="1">Media</option>
-                    <option value="2">Alta</option>
-                    <option value="3">Máxima</option>
-                </select>
-            </div>
-            <div class="w3-col s12 w3-margin-bottom">
-                <label class="w3-tiny w3-text-teal"><b>Fecha:</b></label>
-                <input type="date" id="e_fechaTarea_${indT}" class="w3-input w3-border w3-round" value="${fechaVal}">
-            </div>
-            <div class="w3-col s12 w3-right-align">
-                <button type="button" class="w3-button w3-green w3-tiny w3-round" onclick="GuardarTarea(${i})">✓ Guardar</button>
-                <button type="button" class="w3-button w3-red w3-tiny w3-round" onclick="ListarTareas(${ventanaContacto.ind})">✕ Cancelar</button>
-            </div>
-        </div>`;
-    document.getElementById(`e_estadoTarea_${indT}`).value = estVal;
-    document.getElementById(`e_prioridadTarea_${indT}`).value = String(prioVal);
-}
-
-function LimpiaTareas() {
-    document.getElementById("descripcionTarea").value = "";
-    document.getElementById("estadoTarea").value = "No iniciada";
-    document.getElementById("fechaTarea").value = "";
-    document.getElementById("prioridadTarea").value = "0";
-    document.getElementById("botonGuardarTarea").disabled = true;
-}
-
-function ValidarTarea() {
-    let d = document.getElementById("descripcionTarea").value;
-    let e = document.getElementById("estadoTarea").value;
-    let f = document.getElementById("fechaTarea").value;
-    let p = document.getElementById("prioridadTarea").value;
-    document.getElementById("botonGuardarTarea").disabled = !(d !== "" && e !== "" && f !== "" && p !== "");
-}
-
-function FiltraNombreProveedor(p) {
-    let f = document.getElementById("filtroNombreProveedor");
-    if (!f || !f.value) return true;
-    return getVal(p, 'nombre').toLowerCase().includes(f.value.toLowerCase());
-}
-function FiltraContactoProveedor(p) {
-    let f = document.getElementById("filtroContactoProveedor");
-    if (!f || !f.value) return true;
-    return getVal(p, 'personaContacto', 'contacto').toLowerCase().includes(f.value.toLowerCase());
-}
-function FiltraCorreoProveedor(p) {
-    let f = document.getElementById("filtroCorreoProveedor");
-    if (!f || !f.value) return true;
-    return getVal(p, 'correo', 'email').toLowerCase().includes(f.value.toLowerCase());
-}
-function FiltraWhatsAppProveedor(p) {
-    let f = document.getElementById("filtroWhatsAppProveedor");
-    if (!f || !f.value) return true;
-    return getVal(p, 'whatsApp', 'whatsapp', 'telefono').toLowerCase().includes(f.value.toLowerCase());
-}
-function FiltraBancoProveedor(p) {
-    let f = document.getElementById("filtroBancoProveedor");
-    if (!f || !f.value) return true;
-    return getVal(p, 'banco').toLowerCase().includes(f.value.toLowerCase());
-}
-
+// ============================================================================
+// PROVEEDORES Y LISTAS DE PRECIOS
+// ============================================================================
 function ListarProveedores() {
-    let tabla = document.getElementById("bodyProveedores");
-    if (!tabla) return;
-    tabla.innerHTML = "";
+    let tbody = document.getElementById("bodyProveedores");
+    if (!tbody) return;
+    tbody.innerHTML = "";
 
-    if (!Array.isArray(proveedores) || proveedores.length <= 1) return;
+    let fNom = (document.getElementById("filtroNombreProveedor")?.value || "").toLowerCase();
+    let fCon = (document.getElementById("filtroContactoProveedor")?.value || "").toLowerCase();
+    let fCor = (document.getElementById("filtroCorreoProveedor")?.value || "").toLowerCase();
+    let fWha = (document.getElementById("filtroWhatsAppProveedor")?.value || "").toLowerCase();
+    let fBan = (document.getElementById("filtroBancoProveedor")?.value || "").toLowerCase();
 
-    let esConsulta = (usuarioSesion && usuarioSesion.rol === "Consulta");
-    let contador = 0;
-    for (let i = 1; i < proveedores.length; i++) {
-        let p = proveedores[i];
-        if (p && FiltraNombreProveedor(p) && FiltraContactoProveedor(p) && FiltraCorreoProveedor(p) && FiltraWhatsAppProveedor(p) && FiltraBancoProveedor(p)) {
-            contador++;
-            let ind = Number(getVal(p, 'ind'));
+    let esLectura = EsSoloLectura();
+    let coincidencias = 0;
 
-            let fila = document.createElement("tr");
+    for (let i = 0; i < proveedoresGlobal.length; i++) {
+        let p = proveedoresGlobal[i];
+        let ind = Number(getVal(p, 'ind', 'Ind'));
+        if (!ind || ind === 0) continue;
 
-            let c1 = document.createElement("td"); c1.innerHTML = getVal(p, 'nombre'); fila.appendChild(c1);
-            let c2 = document.createElement("td"); c2.innerHTML = getVal(p, 'personaContacto', 'contacto'); fila.appendChild(c2);
-            let c3 = document.createElement("td"); c3.innerHTML = getVal(p, 'correo', 'email'); fila.appendChild(c3);
-            let c4 = document.createElement("td"); c4.innerHTML = getVal(p, 'whatsApp', 'whatsapp'); fila.appendChild(c4);
-            let c5 = document.createElement("td"); c5.innerHTML = getVal(p, 'banco'); fila.appendChild(c5);
+        let nom = String(getVal(p, 'nombre', 'Nombre'));
+        let con = String(getVal(p, 'personaContacto', 'PersonaContacto'));
+        let cor = String(getVal(p, 'correo', 'Correo'));
+        let wha = String(getVal(p, 'whatsApp', 'WhatsApp'));
+        let ban = String(getVal(p, 'banco', 'Banco'));
 
-            let c6 = document.createElement("td"); c6.className = "w3-center";
-            
-            let btnEdit = document.createElement("button");
-            btnEdit.innerHTML = esConsulta ? "Ver" : "Editar";
-            btnEdit.className = esConsulta ? "w3-button w3-blue w3-tiny" : "w3-button w3-teal w3-tiny";
-            btnEdit.onclick = function() { EditarProveedor(ind); };
-            c6.appendChild(btnEdit);
+        if (fNom && !nom.toLowerCase().includes(fNom)) continue;
+        if (fCon && !con.toLowerCase().includes(fCon)) continue;
+        if (fCor && !cor.toLowerCase().includes(fCor)) continue;
+        if (fWha && !wha.toLowerCase().includes(fWha)) continue;
+        if (fBan && !ban.toLowerCase().includes(fBan)) continue;
 
-            let btnListas = document.createElement("button");
-            btnListas.innerHTML = "Listas de Precios";
-            btnListas.className = "w3-button w3-teal w3-tiny w3-margin-left";
-            btnListas.onclick = function() { GestionarListasProveedor(ind); };
-            c6.appendChild(btnListas);
-
-            fila.appendChild(c6);
-            tabla.appendChild(fila);
-        }
+        coincidencias++;
+        let tr = document.createElement("tr");
+        tr.innerHTML = `
+            <td><b>${nom}</b></td>
+            <td>${con}</td>
+            <td>${cor}</td>
+            <td>${wha}</td>
+            <td>${ban}</td>
+            <td class="w3-center">
+                <button class="w3-button w3-tiny w3-teal w3-round" onclick="EditarProveedor(${ind})">${esLectura ? 'Ver' : 'Editar'}</button>
+            </td>
+        `;
+        tbody.appendChild(tr);
     }
 
-    let filtroIcon = document.getElementById("filtroProveedores");
-    let agregarBtn = document.getElementById("agregarProveedor");
-    if (filtroIcon && agregarBtn) {
-        filtroIcon.style.display = contador > 0 ? "inline-block" : "none";
-        agregarBtn.style.display = (contador === 0 && !esConsulta) ? "inline-block" : "none";
+    let btnAg = document.getElementById("agregarProveedor");
+    let icoF = document.getElementById("filtroProveedores");
+    if (btnAg && icoF) {
+        let mostrarCrear = (!esLectura && coincidencias === 0 && fNom.length > 0);
+        btnAg.style.display = mostrarCrear ? "inline-block" : "none";
+        icoF.style.display = mostrarCrear ? "none" : "inline-block";
     }
 }
 
 function AgregarProveedor() {
     EditarProveedor(-1);
-    let fNom = document.getElementById("filtroNombreProveedor");
-    if (fNom && fNom.value) document.getElementById("p_nombre").value = fNom.value;
-    let fCon = document.getElementById("filtroContactoProveedor");
-    if (fCon && fCon.value) document.getElementById("p_personaContacto").value = fCon.value;
-    let fCor = document.getElementById("filtroCorreoProveedor");
-    if (fCor && fCor.value) document.getElementById("p_correo").value = fCor.value;
+    document.getElementById("p_nombre").value = document.getElementById("filtroNombreProveedor")?.value || "";
 }
 
 function EditarProveedor(ind) {
-    ventanaProveedor.ind = ind;
-    let controles = document.getElementsByClassName("modalProveedor");
-    let boton = document.getElementById("guardarProveedor");
-    let esConsulta = (usuarioSesion && usuarioSesion.rol === "Consulta");
+    proveedorActualInd = Number(ind);
+    let esLectura = EsSoloLectura();
+    document.querySelectorAll(".modalProveedor").forEach(el => el.disabled = esLectura);
+    let btnG = document.getElementById("guardarProveedor");
+    if (btnG) btnG.style.display = esLectura ? "none" : "block";
 
-    if (ind !== -1) {
-        let p = Array.isArray(proveedores) ? proveedores.find(item => Number(getVal(item, 'ind')) === Number(ind)) : null;
-        if (p) {
-            document.getElementById("p_nombre").value = getVal(p, 'nombre');
-            document.getElementById("p_direccion").value = getVal(p, 'direccion');
-            document.getElementById("p_personaContacto").value = getVal(p, 'personaContacto', 'contacto');
-            document.getElementById("p_correo").value = getVal(p, 'correo', 'email');
-            document.getElementById("p_whatsApp").value = getVal(p, 'whatsApp', 'whatsapp');
-            document.getElementById("p_cuentaPago").value = getVal(p, 'cuentaPago');
-            document.getElementById("p_banco").value = getVal(p, 'banco');
-            document.getElementById("p_swift").value = getVal(p, 'swift');
-            document.getElementById("p_direccionBanco").value = getVal(p, 'direccionBanco');
-        }
-        for (let i = 0; i < controles.length; i++) controles[i].disabled = true;
-        if (boton) {
-            boton.style.display = esConsulta ? "none" : "block";
-            boton.innerHTML = "Editar";
-            boton.onclick = () => HabilitarContacto(ind);
-        }
-        AbrirPanel('datos');
+    if (proveedorActualInd === -1) {
+        document.getElementById("tituloModalProveedor").innerText = "Nuevo Proveedor";
+        ["p_nombre", "p_direccion", "p_personaContacto", "p_correo", "p_whatsApp", "p_cuentaPago", "p_banco", "p_swift", "p_direccionBanco"].forEach(id => {
+            let el = document.getElementById(id);
+            if (el) el.value = "";
+        });
     } else {
-        if (esConsulta) return;
-        for (let i = 0; i < controles.length; i++) {
-            controles[i].value = "";
-            controles[i].disabled = false;
-        }
-        if (boton) {
-            boton.style.display = "block";
-            boton.innerHTML = "Guardar";
-            boton.onclick = () => GuardarProveedor(-1);
-        }
+        let p = proveedoresGlobal.find(x => Number(getVal(x, 'ind', 'Ind')) === proveedorActualInd);
+        if (!p) return;
+        document.getElementById("tituloModalProveedor").innerText = esLectura ? "Detalle Proveedor" : "Editar Proveedor";
+        document.getElementById("p_nombre").value = getVal(p, 'nombre', 'Nombre');
+        document.getElementById("p_direccion").value = getVal(p, 'direccion', 'Direccion');
+        document.getElementById("p_personaContacto").value = getVal(p, 'personaContacto', 'PersonaContacto');
+        document.getElementById("p_correo").value = getVal(p, 'correo', 'Correo');
+        document.getElementById("p_whatsApp").value = getVal(p, 'whatsApp', 'WhatsApp');
+        document.getElementById("p_cuentaPago").value = getVal(p, 'cuentaPago', 'CuentaPago');
+        document.getElementById("p_banco").value = getVal(p, 'banco', 'Banco');
+        document.getElementById("p_swift").value = getVal(p, 'swift', 'Swift');
+        document.getElementById("p_direccionBanco").value = getVal(p, 'direccionBanco', 'DireccionBanco');
     }
     document.getElementById("modalProveedor").style.display = "block";
 }
 
-function HabilitarProveedor(ind) {
-    let controles = document.getElementsByClassName("modalProveedor");
-    for (let i = 0; i < controles.length; i++) controles[i].disabled = false;
-    let boton = document.getElementById("guardarProveedor");
-    boton.innerHTML = "Actualizar";
-    boton.onclick = () => GuardarProveedor(ind);
-}
-
-function AbrirListasPrecios() {
-    if (ventanaProveedor.ind && ventanaProveedor.ind !== -1) {
-        GestionarListasProveedor(ventanaProveedor.ind);
-    } else {
-        showToast("Seleccione o guarde un proveedor primero.", "error");
-    }
-}
-
-function GestionarListasProveedor(indProveedor) {
-    ventanaProveedor.ind = indProveedor;
-    let p = Array.isArray(proveedores) ? proveedores.find(item => Number(getVal(item, 'ind')) === Number(indProveedor)) : null;
-    let nomP = p ? getVal(p, 'nombre') : "";
-    let esConsulta = (usuarioSesion && usuarioSesion.rol === "Consulta");
-    
-    document.getElementById("tituloModalListasPrecios").innerHTML = `<i class="fa fa-list-alt"></i> Listas de Precios y Productos - ${nomP}`;
-    document.getElementById("modalListasPrecios").style.display = "block";
-    
-    document.getElementById("lp_fecha").value = FechaEnInput(new Date());
-    document.getElementById("lp_nombre").value = "";
-
-    let boxCrearLista = document.querySelector("#modalListasPrecios .w3-card:nth-child(1)");
-    if (boxCrearLista) boxCrearLista.style.display = esConsulta ? "none" : "block";
-    
-    CargarSelectorListasProveedor();
-}
-
-function CargarSelectorListasProveedor() {
-    let selector = document.getElementById("lp_selectorLista");
-    if (!selector) return;
-    selector.innerHTML = "<option value=''>-- Seleccionar Lista --</option>";
-    
-    let indP = Number(ventanaProveedor.ind);
-    if (Array.isArray(listasPrecios)) {
-        for (let i = 1; i < listasPrecios.length; i++) {
-            let lp = listasPrecios[i];
-            if (!lp) continue;
-            if (Number(getVal(lp, 'ind')) === 0) continue;
-            
-            if (Number(getVal(lp, 'indProveedor', 'indproveedor')) === indP) {
-                let indLP = Number(getVal(lp, 'ind'));
-                let nomLP = getVal(lp, 'nombreLista', 'nombrelista', 'consecutivoLista');
-                selector.innerHTML += `<option value="${indLP}">${nomLP}</option>`;
-            }
-        }
-    }
-    CargarProductosDeLista();
-}
-
-function GuardarListaPrecios() {
-    let nom = document.getElementById("lp_nombre").value;
-    let fec = document.getElementById("lp_fecha").value;
-    let indP = ventanaProveedor.ind;
-
-    if (!nom || !fec || indP === -1) {
-        showToast("Complete el nombre y la fecha de la lista", "error");
+async function GuardarProveedor() {
+    if (EsSoloLectura()) return;
+    let nom = document.getElementById("p_nombre").value.trim();
+    if (!nom) {
+        showToast("El nombre del proveedor es obligatorio.", "error");
         return;
     }
 
-    let consec = new Date().getFullYear() + "-LP-" + (listasPrecios.length);
-    let vector = [-1, indP, consec, nom, fec];
-
-    showLoader(true, "Guardando Lista de Precios...");
-    let datos = { accion: ESCRIBIR_REGISTRO, hoja: "ListasPrecios", pos: -1, vector: vector };
-
-    fetch(appFollowApp, { method: 'POST', body: JSON.stringify(datos) })
-        .then(res => res.text())
-        .then(text => {
-            showLoader(false);
-            try {
-                let info = JSON.parse(text);
-                if (info.status === "OK") {
-                    listasPrecios = Array.isArray(info.matriz) ? info.matriz : [];
-                    document.getElementById("lp_nombre").value = "";
-                    showToast("Lista de Precios guardada", "success");
-                    
-                    CargarSelectorListasProveedor();
-                    let nuevoInd = Number(info.ind);
-                    if (nuevoInd > 0) {
-                        document.getElementById("lp_selectorLista").value = nuevoInd;
-                        CargarProductosDeLista();
-                    }
-                }
-            } catch (e) {
-                showToast("Error al procesar respuesta de lista de precios", "error");
-            }
-        })
-        .catch(err => {
-            showLoader(false);
-            showToast("Error de conexión al servidor", "error");
-        });
-}
-
-function CargarProductosDeLista() {
-    let idLP = document.getElementById("lp_selectorLista").value;
-    let box = document.getElementById("boxAgregarProducto");
-    let tabla = document.getElementById("bodyProductosLista");
-    if (!tabla) return;
-    tabla.innerHTML = "";
-
-    let esConsulta = (usuarioSesion && usuarioSesion.rol === "Consulta");
-
-    if (!idLP) {
-        if (box) box.style.display = "none";
-        return;
-    }
-
-    if (box) box.style.display = esConsulta ? "none" : "block";
-
-    if (Array.isArray(productosLista)) {
-        for (let i = 1; i < productosLista.length; i++) {
-            let pr = productosLista[i];
-            if (!pr) continue;
-            
-            let indP = Number(getVal(pr, 'ind', 'Ind'));
-            if (indP === 0) continue;
-
-            let parentLP = Number(getVal(pr, 'indListaPrecios', 'indlistaprecios', 'IndListaPrecios', 'indLista'));
-            
-            if (parentLP === Number(idLP)) {
-                let fila = document.createElement("tr");
-
-                let c1 = document.createElement("td"); c1.innerHTML = `<b>${getVal(pr, 'referencia', 'Referencia')}</b>`; fila.appendChild(c1);
-                let c2 = document.createElement("td"); c2.innerHTML = getVal(pr, 'nombreProducto', 'nombreproducto', 'NombreProducto', 'nombre'); fila.appendChild(c2);
-                let c3 = document.createElement("td"); c3.innerHTML = getVal(pr, 'descripcion', 'Descripcion'); fila.appendChild(c3);
-                
-                let precioVal = Number(getVal(pr, 'precioProveedor', 'precioproveedor', 'PrecioProveedor', 'precio'));
-                let c4 = document.createElement("td"); c4.innerHTML = `$${precioVal.toFixed(2)}`; fila.appendChild(c4);
-
-                tabla.appendChild(fila);
-            }
-        }
-    }
-}
-
-function AgregarProductoLista() {
-    let idLP = document.getElementById("lp_selectorLista").value;
-    let ref = document.getElementById("pr_referencia").value;
-    let nom = document.getElementById("pr_nombre").value;
-    let pre = document.getElementById("pr_precio").value;
-    let desc = document.getElementById("pr_descripcion").value;
-
-    if (!idLP || !ref || !nom || !pre) {
-        showToast("Complete los campos obligatorios del producto", "error");
-        return;
-    }
-
-    let vector = [-1, idLP, ref, nom, desc, parseFloat(pre)];
-    showLoader(true, "Registrando Producto...");
-
-    let datos = { accion: ESCRIBIR_REGISTRO, hoja: "ProductosLista", pos: -1, vector: vector };
-    fetch(appFollowApp, { method: 'POST', body: JSON.stringify(datos) })
-        .then(res => res.text())
-        .then(text => {
-            showLoader(false);
-            try {
-                let info = JSON.parse(text);
-                if (info.status === "OK") {
-                    productosLista = Array.isArray(info.matriz) ? info.matriz : [];
-                    document.getElementById("pr_referencia").value = "";
-                    document.getElementById("pr_nombre").value = "";
-                    document.getElementById("pr_precio").value = "";
-                    document.getElementById("pr_descripcion").value = "";
-                    showToast("Producto agregado a la lista", "success");
-                    CargarProductosDeLista();
-                }
-            } catch (e) {
-                showToast("Error de servidor al guardar producto", "error");
-            }
-        })
-        .catch(err => {
-            showLoader(false);
-            showToast("Error de conexión al servidor", "error");
-        });
-}
-
-function FiltraConsecutivoOrden(o) {
-    let f = document.getElementById("filtroConsecutivoOrden");
-    if (!f || !f.value) return true;
-    return getVal(o, 'consecutivoOrden', 'consecutivo').toLowerCase().includes(f.value.toLowerCase());
-}
-function FiltraProveedorOrden(o) {
-    let f = document.getElementById("filtroProveedorOrden");
-    if (!f || !f.value) return true;
-    let indP = Number(getVal(o, 'indProveedor'));
-    let p = Array.isArray(proveedores) ? proveedores.find(item => Number(getVal(item, 'ind')) === indP) : null;
-    let nomP = p ? getVal(p, 'nombre') : "";
-    return nomP.toLowerCase().includes(f.value.toLowerCase());
-}
-function FiltraFechaOrden(o) {
-    let f = document.getElementById("filtroFechaOrden");
-    if (!f || !f.value) return true;
-    return getVal(o, 'fechaOrden', 'fecha').toLowerCase().includes(f.value.toLowerCase());
-}
-function FiltraFleteOrden(o) {
-    let f = document.getElementById("filtroFleteOrden");
-    if (!f || !f.value) return true;
-    return getVal(o, 'incluyeFlete').toLowerCase() === f.value.toLowerCase();
-}
-function FiltraValorOrden(o) {
-    let f = document.getElementById("filtroValorOrden");
-    if (!f || !f.value) return true;
-    return getVal(o, 'valorTotal', 'valor').toLowerCase().includes(f.value.toLowerCase());
-}
-
-function ListarOrdenes() {
-    let tabla = document.getElementById("bodyOrdenes");
-    if (!tabla) return;
-    tabla.innerHTML = "";
-
-    if (!Array.isArray(ordenesCompra) || ordenesCompra.length <= 1) return;
-
-    let esConsulta = (usuarioSesion && usuarioSesion.rol === "Consulta");
-    let contador = 0;
-    for (let i = 1; i < ordenesCompra.length; i++) {
-        let o = ordenesCompra[i];
-        if (o && FiltraConsecutivoOrden(o) && FiltraProveedorOrden(o) && FiltraFechaOrden(o) && FiltraFleteOrden(o) && FiltraValorOrden(o)) {
-            contador++;
-            let ind = Number(getVal(o, 'ind'));
-            let indP = Number(getVal(o, 'indProveedor'));
-            let p = Array.isArray(proveedores) ? proveedores.find(item => Number(getVal(item, 'ind')) === indP) : null;
-            let nomP = p ? getVal(p, 'nombre') : "N/A";
-            let val = Number(getVal(o, 'valorTotal')).toFixed(2);
-
-            let fila = document.createElement("tr");
-
-            let c1 = document.createElement("td"); c1.innerHTML = getVal(o, 'consecutivoOrden'); fila.appendChild(c1);
-            let c2 = document.createElement("td"); c2.innerHTML = nomP; fila.appendChild(c2);
-            let c3 = document.createElement("td"); c3.innerHTML = getVal(o, 'fechaOrden'); fila.appendChild(c3);
-            let c4 = document.createElement("td"); c4.innerHTML = getVal(o, 'incluyeFlete'); fila.appendChild(c4);
-            let c5 = document.createElement("td"); c5.innerHTML = "$" + val; fila.appendChild(c5);
-
-            let c6 = document.createElement("td"); c6.className = "w3-center";
-            
-            let btnEdit = document.createElement("button");
-            btnEdit.innerHTML = esConsulta ? "Ver" : "Editar";
-            btnEdit.className = esConsulta ? "w3-button w3-blue w3-tiny" : "w3-button w3-teal w3-tiny";
-            btnEdit.onclick = () => EditarOrden(ind);
-            c6.appendChild(btnEdit);
-
-            let btnPrint = document.createElement("button");
-            btnPrint.innerHTML = "Imprimir PO";
-            btnPrint.className = "w3-button w3-teal w3-tiny w3-margin-left";
-            btnPrint.onclick = () => ImprimirOrden(ind);
-            c6.appendChild(btnPrint);
-
-            fila.appendChild(c6);
-            tabla.appendChild(fila);
-        }
-    }
-
-    let filtroIcon = document.getElementById("filtroOrdenes");
-    let agregarBtn = document.getElementById("agregarOrden");
-    if (filtroIcon && agregarBtn) {
-        filtroIcon.style.display = contador > 0 ? "inline-block" : "none";
-        agregarBtn.style.display = (contador === 0 && !esConsulta) ? "inline-block" : "none";
-    }
-}
-
-function AgregarOrden() {
-    EditarOrden(-1);
-}
-
-function CargarListasProveedor() {
-    let idP = document.getElementById("po_proveedor").value;
-    let selLP = document.getElementById("po_listaPrecios");
-    selLP.innerHTML = "<option value=''>-- Seleccionar Lista --</option>";
-    document.getElementById("po_selectorProducto").innerHTML = "";
-    document.getElementById("po_selectorProducto").disabled = true;
-    document.getElementById("btnAgregarItemPO").disabled = true;
-
-    if (!idP) return;
-
-    if (Array.isArray(listasPrecios)) {
-        for (let i = 1; i < listasPrecios.length; i++) {
-            let lp = listasPrecios[i];
-            if (!lp) continue;
-            if (Number(getVal(lp, 'ind')) === 0) continue;
-
-            if (Number(getVal(lp, 'indProveedor', 'indproveedor')) === Number(idP)) {
-                let indLP = Number(getVal(lp, 'ind'));
-                let nomLP = getVal(lp, 'nombreLista', 'consecutivoLista');
-                selLP.innerHTML += `<option value="${indLP}">${nomLP}</option>`;
-            }
-        }
-    }
-}
-
-function HabilitarSelectorProductos() {
-    let idLP = document.getElementById("po_listaPrecios").value;
-    let selPr = document.getElementById("po_selectorProducto");
-    let btnAg = document.getElementById("btnAgregarItemPO");
-
-    selPr.innerHTML = "<option value=''>-- Seleccionar Producto --</option>";
-
-    if (!idLP) {
-        selPr.disabled = true;
-        btnAg.disabled = true;
-        return;
-    }
-
-    let count = 0;
-    if (Array.isArray(productosLista)) {
-        for (let i = 1; i < productosLista.length; i++) {
-            let pr = productosLista[i];
-            if (!pr) continue;
-            if (Number(getVal(pr, 'ind')) === 0) continue;
-
-            if (Number(getVal(pr, 'indListaPrecios', 'indlistaprecios', 'indLista')) === Number(idLP)) {
-                count++;
-                let ref = getVal(pr, 'referencia');
-                let nom = getVal(pr, 'nombreProducto');
-                let pre = Number(getVal(pr, 'precioProveedor')).toFixed(2);
-                let jsonStr = JSON.stringify({ referencia: ref, nombreProducto: nom, precioUnitario: Number(pre) });
-                selPr.innerHTML += `<option value='${jsonStr}'>[${ref}] ${nom} - $${pre}</option>`;
-            }
-        }
-    }
-
-    selPr.disabled = (count === 0);
-    btnAg.disabled = (count === 0);
-}
-
-function AgregarItemAOrden() {
-    let selPr = document.getElementById("po_selectorProducto").value;
-    let cant = parseInt(document.getElementById("po_cantidadProducto").value);
-
-    if (!selPr || isNaN(cant) || cant <= 0) {
-        showToast("Seleccione un producto y una cantidad válida", "error");
-        return;
-    }
-
-    let itemObj = JSON.parse(selPr);
-    itemObj.cantidad = cant;
-    itemObj.valorTotal = itemObj.precioUnitario * cant;
-
-    itemsPOActual.push(itemObj);
-    RenderizarItemsPO();
-}
-
-function EditarOrden(ind) {
-    ventanaOrden.ind = ind;
-    itemsPOActual = [];
-    let esConsulta = (usuarioSesion && usuarioSesion.rol === "Consulta");
-
-    let selProv = document.getElementById("po_proveedor");
-    selProv.innerHTML = "<option value=''>-- Seleccionar Proveedor --</option>";
-    if (Array.isArray(proveedores) && proveedores.length > 1) {
-        for (let i = 1; i < proveedores.length; i++) {
-            let p = proveedores[i];
-            if (!p) continue;
-            let indP = Number(getVal(p, 'ind'));
-            selProv.innerHTML += `<option value="${indP}">${getVal(p, 'nombre')}</option>`;
-        }
-    }
-
-    let btnEmitir = document.querySelector("#modalOrden footer .w3-button.w3-teal");
-    let boxAgregarItem = document.querySelector("#modalOrden .w3-col.m7 .w3-card");
-
-    if (ind !== -1) {
-        let o = Array.isArray(ordenesCompra) ? ordenesCompra.find(item => Number(getVal(item, 'ind')) === Number(ind)) : null;
-        if (o) {
-            selProv.value = getVal(o, 'indProveedor');
-            CargarListasProveedor();
-
-            let selLP = document.getElementById("po_listaPrecios");
-            selLP.value = getVal(o, 'indListaPrecios');
-            HabilitarSelectorProductos();
-
-            document.getElementById("po_consecutivo").value = getVal(o, 'consecutivoOrden');
-            document.getElementById("po_fecha").value = FechaEnInput(getVal(o, 'fechaOrden'));
-            document.getElementById("po_incluyeFlete").checked = getVal(o, 'incluyeFlete') === "SI";
-            document.getElementById("po_observaciones").value = getVal(o, 'observaciones');
-
-            if (Array.isArray(detalleOrdenes)) {
-                for (let i = 0; i < detalleOrdenes.length; i++) {
-                    let d = detalleOrdenes[i];
-                    if (!d) continue;
-                    if (Number(getVal(d, 'ind', 'Ind')) === 0) continue;
-                    if (Number(getVal(d, 'indOrdenCompra', 'indordencompra', 'IndOrdenCompra', 'indOrden')) === Number(ind)) {
-                        itemsPOActual.push({
-                            referencia: getVal(d, 'referencia'),
-                            nombreProducto: getVal(d, 'nombreProducto'),
-                            cantidad: Number(getVal(d, 'cantidad')),
-                            precioUnitario: Number(getVal(d, 'precioUnitario')),
-                            valorTotal: Number(getVal(d, 'valorTotal'))
-                        });
-                    }
-                }
-            }
-        }
-    } else {
-        if (esConsulta) return;
-        document.getElementById("po_listaPrecios").innerHTML = "<option value=''>-- Seleccionar Lista --</option>";
-        document.getElementById("po_selectorProducto").innerHTML = "";
-        document.getElementById("po_selectorProducto").disabled = true;
-        document.getElementById("btnAgregarItemPO").disabled = true;
-        document.getElementById("po_consecutivo").value = "PO-" + new Date().getFullYear() + "-" + (ordenesCompra.length);
-        document.getElementById("po_fecha").value = FechaEnInput(new Date());
-        document.getElementById("po_incluyeFlete").checked = false;
-        document.getElementById("po_observaciones").value = "";
-    }
-
-    selProv.disabled = esConsulta;
-    document.getElementById("po_listaPrecios").disabled = esConsulta;
-    document.getElementById("po_consecutivo").disabled = esConsulta;
-    document.getElementById("po_fecha").disabled = esConsulta;
-    document.getElementById("po_incluyeFlete").disabled = esConsulta;
-    document.getElementById("po_observaciones").disabled = esConsulta;
-
-    if (btnEmitir) btnEmitir.style.display = esConsulta ? "none" : "inline-block";
-    if (boxAgregarItem) boxAgregarItem.style.display = esConsulta ? "none" : "block";
-
-    RenderizarItemsPO();
-    document.getElementById("modalOrden").style.display = "block";
-}
-
-function RenderizarItemsPO() {
-    let tabla = document.getElementById("bodyItemsPO");
-    if (!tabla) return;
-    tabla.innerHTML = "";
-    let sumaTotal = 0;
-    let esConsulta = (usuarioSesion && usuarioSesion.rol === "Consulta");
-
-    itemsPOActual.forEach((item, index) => {
-        sumaTotal += item.valorTotal;
-        let accionBtn = esConsulta ? "-" : `<button class="w3-button w3-red w3-tiny" onclick="EliminarItemPO(${index})">✕</button>`;
-        let fila = `<tr>
-            <td>${index + 1}</td>
-            <td>${item.referencia}</td>
-            <td>${item.nombreProducto}</td>
-            <td>${item.cantidad}</td>
-            <td>$${item.precioUnitario.toFixed(2)}</td>
-            <td>$${item.valorTotal.toFixed(2)}</td>
-            <td class="w3-center">${accionBtn}</td>
-        </tr>`;
-        tabla.innerHTML += fila;
-    });
-
-    document.getElementById("totalMontoPO").innerHTML = `<b>$${sumaTotal.toFixed(2)}</b>`;
-}
-
-function EliminarItemPO(index) {
-    itemsPOActual.splice(index, 1);
-    RenderizarItemsPO();
-}
-
-function GuardarOrdenCompra() {
-    let idProv = document.getElementById("po_proveedor").value;
-    let idLP = document.getElementById("po_listaPrecios").value;
-    let consec = document.getElementById("po_consecutivo").value;
-    let fecha = document.getElementById("po_fecha").value;
-    let flete = document.getElementById("po_incluyeFlete").checked ? "SI" : "NO";
-    let obs = document.getElementById("po_observaciones").value;
-
-    if (!idProv || !idLP || !consec || !fecha || itemsPOActual.length === 0) {
-        showToast("Complete todos los campos obligatorios y agregue al menos un producto.", "error");
-        return;
-    }
-
-    let sumaTotal = itemsPOActual.reduce((acc, item) => acc + item.valorTotal, 0);
-    let indOrden = ventanaOrden.ind;
-    let vectorOrden = [indOrden, idProv, idLP, consec, fecha, flete, obs, sumaTotal];
-
-    showLoader(true, indOrden !== -1 ? "Actualizando Orden de Compra..." : "Guardando Orden de Compra...");
-    let datos = {
-        accion: GUARDAR_ORDEN_COMPLETA,
-        pos: indOrden,
-        orden: vectorOrden,
-        detalles: itemsPOActual
-    };
-
-    fetch(appFollowApp, { method: 'POST', body: JSON.stringify(datos) })
-        .then(res => res.text())
-        .then(text => {
-            showLoader(false);
-            try {
-                let info = JSON.parse(text);
-                if (info.status === "OK") {
-                    ordenesCompra = Array.isArray(info.ordenesCompra) ? info.ordenesCompra : [];
-                    detalleOrdenes = Array.isArray(info.detalleOrdenes) ? info.detalleOrdenes : [];
-                    document.getElementById("modalOrden").style.display = "none";
-                    showToast("Orden de compra guardada con éxito", "success");
-                    ListarOrdenes();
-                    ImprimirOrden(info.indOrden);
-                } else {
-                    showToast("Error al guardar la orden: " + (info.message || info.status), "error");
-                }
-            } catch (e) {
-                showToast("Respuesta del servidor no válida al guardar la orden.", "error");
-            }
-        })
-        .catch(err => {
-            showLoader(false);
-            showToast("Error de conexión al servidor: " + err, "error");
-        });
-}
-
-function ImprimirOrden(indOrden) {
-    let o = Array.isArray(ordenesCompra) ? ordenesCompra.find(item => Number(getVal(item, 'ind')) === Number(indOrden)) : null;
-    if (!o) return;
-
-    let p = Array.isArray(proveedores) ? proveedores.find(item => Number(getVal(item, 'ind')) === Number(getVal(o, 'indProveedor'))) : null;
-    let lp = Array.isArray(listasPrecios) ? listasPrecios.find(item => Number(getVal(item, 'ind')) === Number(getVal(o, 'indListaPrecios'))) : null;
-
-    document.getElementById("print_po_number").innerText = getVal(o, 'consecutivoOrden');
-    document.getElementById("print_po_date").innerText = getVal(o, 'fechaOrden');
-
-    let vInfo = p ? `<b>${getVal(p, 'nombre')}</b><br>
-        Attn: ${getVal(p, 'personaContacto', 'contacto')}<br>
-        Email: ${getVal(p, 'correo', 'email')}<br>
-        Phone/WhatsApp: ${getVal(p, 'whatsApp', 'whatsapp')}<br>
-        Address: ${getVal(p, 'direccion')}` : "N/A";
-    document.getElementById("print_po_vendor_info").innerHTML = vInfo;
-
-    let bInfo = p ? `Bank: ${getVal(p, 'banco')}<br>
-        Account #: ${getVal(p, 'cuentaPago')}<br>
-        SWIFT/BIC: ${getVal(p, 'swift')}<br>
-        Bank Address: ${getVal(p, 'direccionBanco')}` : "N/A";
-    document.getElementById("print_po_bank_info").innerHTML = bInfo;
-
-    document.getElementById("print_po_pricelist_ref").innerText = lp ? (getVal(lp, 'nombreLista') || getVal(lp, 'consecutivoLista')) : "N/A";
-    document.getElementById("print_po_freight_status").innerText = getVal(o, 'incluyeFlete') === "SI" ? "INCLUDES FREIGHT" : "EXCLUDES FREIGHT (EXW / FOB)";
-
-    let tabla = document.getElementById("print_po_items_body");
-    tabla.innerHTML = "";
-    let posCount = 1;
-    let sumaTotal = 0;
-
-    if (Array.isArray(detalleOrdenes)) {
-        for (let i = 0; i < detalleOrdenes.length; i++) {
-            let d = detalleOrdenes[i];
-            if (!d) continue;
-            if (Number(getVal(d, 'ind', 'Ind')) === 0) continue;
-            if (Number(getVal(d, 'indOrdenCompra', 'indordencompra', 'IndOrdenCompra', 'indOrden')) === Number(indOrden)) {
-                let cant = Number(getVal(d, 'cantidad'));
-                let pu = Number(getVal(d, 'precioUnitario'));
-                let vt = Number(getVal(d, 'valorTotal'));
-                sumaTotal += vt;
-
-                let fila = `<tr>
-                    <td style="text-align:center;">${posCount++}</td>
-                    <td>${getVal(d, 'referencia')}</td>
-                    <td>${getVal(d, 'nombreProducto')}</td>
-                    <td style="text-align:center;">${cant}</td>
-                    <td style="text-align:right;">$${pu.toFixed(2)}</td>
-                    <td style="text-align:right;">$${vt.toFixed(2)}</td>
-                </tr>`;
-                tabla.innerHTML += fila;
-            }
-        }
-    }
-
-    document.getElementById("print_po_total_amount").innerText = `$${sumaTotal.toFixed(2)}`;
-    document.getElementById("print_po_notes").innerText = getVal(o, 'observaciones') || "N/A";
-
-    document.getElementById("modalImpresionPO").style.display = "block";
-}
-
-function ListarUsuarios() {
-    let tabla = document.getElementById("bodyUsuarios");
-    if (!tabla) return;
-    tabla.innerHTML = "";
-
-    if (!Array.isArray(usuarios) || usuarios.length <= 1) return;
-
-    for (let i = 1; i < usuarios.length; i++) {
-        let u = usuarios[i];
-        if (!u) continue;
-        let ind = Number(getVal(u, 'ind'));
-        if (ind === 0) continue;
-
-        let fila = document.createElement("tr");
-
-        let c1 = document.createElement("td"); c1.innerHTML = `<b>${getVal(u, 'usuario')}</b>`; fila.appendChild(c1);
-        let c2 = document.createElement("td"); c2.innerHTML = getVal(u, 'nombre'); fila.appendChild(c2);
-        let c3 = document.createElement("td"); c3.innerHTML = `<span class="w3-tag w3-teal w3-round">${getVal(u, 'rol')}</span>`; fila.appendChild(c3);
-        
-        let est = getVal(u, 'estado') || "Activo";
-        let c4 = document.createElement("td"); 
-        c4.innerHTML = `<span class="w3-badge ${est === 'Activo' ? 'w3-green' : 'w3-red'}">${est}</span>`; 
-        fila.appendChild(c4);
-
-        let c5 = document.createElement("td"); c5.className = "w3-center";
-        let btn = document.createElement("button");
-        btn.innerHTML = "Editar";
-        btn.className = "w3-button w3-teal w3-tiny";
-        btn.onclick = () => EditarUsuario(ind);
-        c5.appendChild(btn);
-        fila.appendChild(c5);
-
-        tabla.appendChild(fila);
-    }
-}
-
-function EditarUsuario(ind) {
-    ventanaUsuario.ind = ind;
-    if (ind !== -1) {
-        let u = Array.isArray(usuarios) ? usuarios.find(item => Number(getVal(item, 'ind')) === Number(ind)) : null;
-        if (u) {
-            document.getElementById("u_usuario").value = getVal(u, 'usuario');
-            document.getElementById("u_clave").value = getVal(u, 'clave');
-            document.getElementById("u_nombre").value = getVal(u, 'nombre');
-            document.getElementById("u_rol").value = getVal(u, 'rol');
-            document.getElementById("u_estado").value = getVal(u, 'estado') || "Activo";
-        }
-        document.getElementById("tituloModalUsuario").innerText = "Editar Usuario";
-    } else {
-        document.getElementById("u_usuario").value = "";
-        document.getElementById("u_clave").value = "";
-        document.getElementById("u_nombre").value = "";
-        document.getElementById("u_rol").value = "Operativo";
-        document.getElementById("u_estado").value = "Activo";
-        document.getElementById("tituloModalUsuario").innerText = "Nuevo Usuario";
-    }
-    document.getElementById("modalGestionUsuario").style.display = "block";
-}
-
-function GuardarUsuario() {
-    let uUser = document.getElementById("u_usuario").value;
-    let uPass = document.getElementById("u_clave").value;
-    let uNom = document.getElementById("u_nombre").value;
-    let uRol = document.getElementById("u_rol").value;
-    let uEst = document.getElementById("u_estado").value;
-
-    if (!uUser || !uPass || !uNom) {
-        showToast("Complete los campos obligatorios del usuario", "error");
-        return;
-    }
-
-    let ind = ventanaUsuario.ind;
-    showLoader(true, ind !== -1 ? "Actualizando usuario..." : "Creando usuario...");
-
-    let vector = [ind, uUser, uPass, uNom, uRol, uEst];
-    let datos = { accion: GUARDAR_USUARIO, pos: ind, vector: vector };
-
-    fetch(appFollowApp, { method: 'POST', body: JSON.stringify(datos) })
-        .then(res => res.text())
-        .then(text => {
-            showLoader(false);
-            try {
-                let info = JSON.parse(text);
-                if (info.status === "OK") {
-                    usuarios = Array.isArray(info.matriz) ? info.matriz : [];
-                    document.getElementById("modalGestionUsuario").style.display = "none";
-                    showToast("Usuario guardado con éxito", "success");
-                    ListarUsuarios();
-                } else {
-                    showToast("Error al guardar usuario", "error");
-                }
-            } catch (e) {
-                showToast("Respuesta del servidor no válida", "error");
-            }
-        })
-        .catch(err => {
-            showLoader(false);
-            showToast("Error de conexión al servidor", "error");
-        });
-}
-
-function RegistrosCargados(valor) {
-    showLoader(false);
-    try {
-        let info = JSON.parse(valor);
-        if (info.status === "OK") {
-            contactos = Array.isArray(info.contactos) ? info.contactos : [];
-            empresas = Array.isArray(info.empresas) ? info.empresas : [];
-            seguimiento = Array.isArray(info.seguimiento) ? info.seguimiento : [];
-            tareas = Array.isArray(info.tareas) ? info.tareas : [];
-            datosContacto = Array.isArray(info.datosContacto) ? info.datosContacto : [];
-            proveedores = Array.isArray(info.proveedores) ? info.proveedores : [];
-            listasPrecios = Array.isArray(info.listasPrecios) ? info.listasPrecios : [];
-            productosLista = Array.isArray(info.productosLista) ? info.productosLista : [];
-            ordenesCompra = Array.isArray(info.ordenesCompra) ? info.ordenesCompra : [];
-            detalleOrdenes = Array.isArray(info.detalleOrdenes) ? info.detalleOrdenes : [];
-            usuarios = Array.isArray(info.usuarios) ? info.usuarios : [];
-
-            ListarEmpresas();
-            ListarContactos();
-            ListarProveedores();
-            ListarOrdenes();
-            ListarUsuarios();
-            ListarTiposDato();
-            renderizarInterfaz();
-            AbrirSeccion("inicio", "binicio");
-        }
-    } catch (e) {
-        showToast("Error al cargar registros desde Google: " + e.message, "error");
-    }
-}
-
-function CargarTodo() {
-    showLoader(true, "Conectando con Google...");
-    fetch(appFollowApp, {
-        method: 'POST',
-        body: JSON.stringify({ accion: CARGAR_INFO })
-    })
-    .then(res => res.text())
-    .then(text => RegistrosCargados(text))
-    .catch(err => {
-        showLoader(false);
-        showToast("Error de conexión al servidor: " + err, "error");
-    });
-}
-
-function GuardarEmpresa(ind) {
-    showLoader(true, ind !== -1 ? "Actualizando Empresa..." : "Registrando Empresa...");
     let vector = [
-        ind,
-        document.getElementById("e_nombre").value,
-        document.getElementById("e_descripcion").value,
-        document.getElementById("e_ciudad").value,
-        document.getElementById("e_departamento").value,
-        document.getElementById("e_pais").value,
-        document.getElementById("e_direccion").value,
-        document.getElementById("e_tipoID").value,
-        document.getElementById("e_identificacion").value
-    ];
-    let datos = { accion: ESCRIBIR_REGISTRO, hoja: "Empresas", pos: ind, vector: vector };
-    fetch(appFollowApp, { method: 'POST', body: JSON.stringify(datos) })
-        .then(res => res.text())
-        .then(text => RespuestaGuardarEmpresa(text));
-}
-
-function RespuestaGuardarEmpresa(valor) {
-    showLoader(false);
-    try {
-        let info = JSON.parse(valor);
-        if (info.status === "OK") {
-            empresas = Array.isArray(info.matriz) ? info.matriz : [];
-            ListarEmpresas();
-            showToast("Empresa guardada correctamente", "success");
-            EditarEmpresa(Number(info.ind));
-        }
-    } catch (e) {
-        showToast("Error al guardar empresa: " + e.message, "error");
-    }
-}
-
-function GuardarContacto(ind) {
-    showLoader(true, ind !== -1 ? "Actualizando Contacto..." : "Registrando Contacto...");
-    let esEmpresa = document.getElementById("c_esEmpresa").checked;
-    let indEmpresa = esEmpresa ? -1 : document.getElementById("c_empresa").value;
-    let vector = [
-        ind,
-        document.getElementById("c_nombre").value,
-        document.getElementById("c_apellido").value,
-        document.getElementById("c_cargo").value,
-        indEmpresa
-    ];
-    let datos = { accion: ESCRIBE_CONTACTO, contacto: vector, pos: ind };
-    fetch(appFollowApp, { method: 'POST', body: JSON.stringify(datos) })
-        .then(res => res.text())
-        .then(text => RespuestaGuardarContacto(text));
-}
-
-function RespuestaGuardarContacto(valor) {
-    showLoader(false);
-    try {
-        let info = JSON.parse(valor);
-        if (info.status === "OK") {
-            empresas = Array.isArray(info.empresas) ? info.empresas : [];
-            contactos = Array.isArray(info.contactos) ? info.contactos : [];
-            ListarEmpresas();
-            ListarContactos();
-            showToast("Contacto guardado correctamente", "success");
-            EditarContacto(Number(info.ind));
-        }
-    } catch (e) {
-        showToast("Error al guardar contacto: " + e.message, "error");
-    }
-}
-
-function GuardarProveedor(ind) {
-    showLoader(true, ind !== -1 ? "Actualizando Proveedor..." : "Registrando Proveedor...");
-    let vector = [
-        ind,
-        document.getElementById("p_nombre").value,
+        proveedorActualInd,
+        nom,
         document.getElementById("p_direccion").value,
         document.getElementById("p_personaContacto").value,
         document.getElementById("p_correo").value,
@@ -2088,192 +1287,563 @@ function GuardarProveedor(ind) {
         document.getElementById("p_swift").value,
         document.getElementById("p_direccionBanco").value
     ];
-    let datos = { accion: ESCRIBIR_REGISTRO, hoja: "Proveedores", pos: ind, vector: vector };
-    fetch(appFollowApp, { method: 'POST', body: JSON.stringify(datos) })
-        .then(res => res.text())
-        .then(text => RespuestaGuardarProveedor(text));
-}
 
-function RespuestaGuardarProveedor(valor) {
-    showLoader(false);
+    mostrarLoader("Guardando proveedor...");
     try {
-        let info = JSON.parse(valor);
-        if (info.status === "OK") {
-            proveedores = Array.isArray(info.matriz) ? info.matriz : [];
+        const res = await fetch(appFollowApp, {
+            method: "POST",
+            body: JSON.stringify({ accion: ESCRIBIR_REGISTRO, hoja: "Proveedores", pos: proveedorActualInd, vector: vector })
+        });
+        const data = await res.json();
+        if (data.status === "OK") {
+            proveedoresGlobal = data.matriz || proveedoresGlobal;
             ListarProveedores();
-            showToast("Proveedor guardado correctamente", "success");
-            EditarProveedor(Number(info.ind));
+            document.getElementById("modalProveedor").style.display = "none";
+            showToast("Proveedor guardado.", "success");
         }
     } catch (e) {
-        showToast("Error al guardar proveedor: " + e.message, "error");
+        showToast("Error al guardar proveedor.", "error");
+    } finally {
+        ocultarLoader();
     }
 }
 
-function AgregarDatoContacto() {
-    showLoader(true, "Agregando Dato...");
-    let vector = [-1, ventanaContacto.ind, document.getElementById("nuevoTipoDato").value, document.getElementById("nuevoDato").value];
-    let datos = { accion: ESCRIBIR_REGISTRO, hoja: "DatosContacto", pos: -1, vector: vector };
-    fetch(appFollowApp, { method: 'POST', body: JSON.stringify(datos) })
-        .then(res => res.text())
-        .then(text => {
-            showLoader(false);
-            let info = JSON.parse(text);
-            if (info.status === "OK") {
-                datosContacto = Array.isArray(info.matriz) ? info.matriz : [];
-                LimpiaDatosContacto();
-                ListarDatosContacto(ventanaContacto.ind);
-            }
-        });
-}
-
-function GuardarDatoContacto(ind) {
-    showLoader(true, "Actualizando Dato...");
-    let vector = [ind, ventanaContacto.ind, document.getElementById("editaTipoDato").value, document.getElementById("editaDato").value];
-    let datos = { accion: ESCRIBIR_REGISTRO, hoja: "DatosContacto", pos: ind, vector: vector };
-    fetch(appFollowApp, { method: 'POST', body: JSON.stringify(datos) })
-        .then(res => res.text())
-        .then(text => {
-            showLoader(false);
-            let info = JSON.parse(text);
-            if (info.status === "OK") {
-                datosContacto = Array.isArray(info.matriz) ? info.matriz : [];
-                ListarDatosContacto(ventanaContacto.ind);
-            }
-        });
-}
-
-function GuardarSeguimiento(i) {
-    showLoader(true, i === -1 ? "Guardando Registro..." : "Actualizando Registro...");
-    let pos = i === -1 ? -1 : getVal(seguimiento[i], 'ind');
-    let fecha = i === -1 ? document.getElementById("fechaRegistroSeguimiento").value : getVal(seguimiento[i], 'fecha');
-    let reg = i === -1 ? document.getElementById("registroSeguimiento").value : document.getElementById("actualizacionSeguimiento").value;
-
-    let vector = [pos, ventanaContacto.ind, fecha, reg];
-    let datos = { accion: ESCRIBIR_REGISTRO, hoja: "Seguimiento", pos: pos, vector: vector };
-    fetch(appFollowApp, { method: 'POST', body: JSON.stringify(datos) })
-        .then(res => res.text())
-        .then(text => {
-            showLoader(false);
-            let info = JSON.parse(text);
-            if (info.status === "OK") {
-                seguimiento = Array.isArray(info.matriz) ? info.matriz : [];
-                LimpiaSeguimiento();
-                ListarSeguimiento(ventanaContacto.ind);
-            }
-        });
-}
-
-function GuardarTarea(i) {
-    let pos = -1;
-    let f = "", d = "", e = "", p = "";
-
-    if (i === -1) {
-        f = document.getElementById("fechaTarea").value;
-        d = document.getElementById("descripcionTarea").value;
-        e = document.getElementById("estadoTarea").value;
-        p = document.getElementById("prioridadTarea").value;
-    } else {
-        let t = tareas[i];
-        pos = Number(getVal(t, 'ind', 'Ind'));
-        f = document.getElementById(`e_fechaTarea_${pos}`).value;
-        d = document.getElementById(`e_descripcionTarea_${pos}`).value;
-        e = document.getElementById(`e_estadoTarea_${pos}`).value;
-        p = document.getElementById(`e_prioridadTarea_${pos}`).value;
+function AbrirListasPrecios() {
+    if (proveedorActualInd <= 0) {
+        showToast("Guarda primero el proveedor antes de gestionar sus listas.", "info");
+        return;
     }
+    document.getElementById("lp_fecha").value = new Date().toISOString().split("T")[0];
+    CargarSelectorListasProveedor();
+    document.getElementById("modalListasPrecios").style.display = "block";
+}
 
-    if (!d || !f) {
-        showToast("Complete la descripción y la fecha de la tarea", "error");
+function CargarSelectorListasProveedor() {
+    let sel = document.getElementById("lp_selectorLista");
+    if (!sel) return;
+    sel.innerHTML = `<option value="-1">-- Seleccione una Lista --</option>`;
+
+    listasPreciosGlobal.forEach(lp => {
+        let ind = Number(getVal(lp, 'ind', 'Ind'));
+        let indProv = Number(getVal(lp, 'indProveedor', 'IndProveedor'));
+        if (ind > 0 && indProv === proveedorActualInd) {
+            let opt = document.createElement("option");
+            opt.value = ind;
+            opt.text = `${getVal(lp, 'consecutivoLista', 'ConsecutivoLista')} - ${getVal(lp, 'nombreLista', 'NombreLista')}`;
+            sel.appendChild(opt);
+        }
+    });
+    CargarProductosDeLista();
+}
+
+async function GuardarListaPrecios() {
+    if (EsSoloLectura()) return;
+    let nom = document.getElementById("lp_nombre").value.trim();
+    let fecha = document.getElementById("lp_fecha").value;
+    if (!nom || !fecha) {
+        showToast("Completa nombre y fecha de la lista.", "error");
         return;
     }
 
-    showLoader(true, i === -1 ? "Guardando Tarea..." : "Actualizando Tarea...");
-    let vector = [pos, Number(ventanaContacto.ind), f, d, e, Number(p)];
-    let datos = { accion: ESCRIBIR_REGISTRO, hoja: "Tareas", pos: pos, vector: vector };
+    let consecutivo = `LP-${proveedorActualInd}-${listasPreciosGlobal.length + 1}`;
+    let vector = [-1, proveedorActualInd, consecutivo, nom, fecha];
 
-    fetch(appFollowApp, { method: 'POST', body: JSON.stringify(datos) })
-        .then(res => res.text())
-        .then(text => {
-            showLoader(false);
-            try {
-                let info = JSON.parse(text);
-                if (info.status === "OK") {
-                    tareas = Array.isArray(info.matriz) ? info.matriz : [];
-                    LimpiaTareas();
-                    ListarTareas(ventanaContacto.ind);
-                    renderizarInterfaz();
-                    showToast(i === -1 ? "Tarea creada con éxito" : "Tarea actualizada con éxito", "success");
-                } else {
-                    showToast("Error al guardar tarea: " + (info.message || info.status), "error");
-                }
-            } catch (err) {
-                showToast("Error al procesar respuesta del servidor", "error");
-            }
-        })
-        .catch(err => {
-            showLoader(false);
-            showToast("Error de conexión al servidor", "error");
+    mostrarLoader("Creando lista...");
+    try {
+        const res = await fetch(appFollowApp, {
+            method: "POST",
+            body: JSON.stringify({ accion: ESCRIBIR_REGISTRO, hoja: "ListasPrecios", pos: -1, vector: vector })
         });
+        const data = await res.json();
+        if (data.status === "OK") {
+            listasPreciosGlobal = data.matriz || listasPreciosGlobal;
+            document.getElementById("lp_nombre").value = "";
+            CargarSelectorListasProveedor();
+            showToast("Lista de precios creada.", "success");
+        }
+    } catch (e) {
+        showToast("Error al crear lista.", "error");
+    } finally {
+        ocultarLoader();
+    }
 }
 
-function ActualizarTarea() {
-    showLoader(true, "Actualizando Tarea...");
-    let ind = ventanaInicio.ind;
-    let t = Array.isArray(tareas) ? tareas.find(item => Number(getVal(item, 'ind')) === Number(ind)) : null;
-    let indC = t ? getVal(t, 'indContacto') : -1;
+function CargarProductosDeLista() {
+    let indLista = Number(document.getElementById("lp_selectorLista")?.value || -1);
+    let box = document.getElementById("boxAgregarProducto");
+    let tbody = document.getElementById("bodyProductosLista");
+    if (!tbody) return;
+    tbody.innerHTML = "";
 
-    let vector = [
-        ind,
-        indC,
-        document.getElementById("i_fechaTarea").value,
-        document.getElementById("i_descripcion").value,
-        document.getElementById("i_estadoTarea").value,
-        document.getElementById("i_prioridadTarea").value
-    ];
-    let datos = { accion: ESCRIBIR_REGISTRO, hoja: "Tareas", pos: ind, vector: vector };
-    fetch(appFollowApp, { method: 'POST', body: JSON.stringify(datos) })
-        .then(res => res.text())
-        .then(text => {
-            showLoader(false);
-            let info = JSON.parse(text);
-            if (info.status === "OK") {
-                tareas = Array.isArray(info.matriz) ? info.matriz : [];
-                renderizarInterfaz();
-                document.getElementById("modalInicio").style.display = "none";
-            }
-        });
+    if (box) box.style.display = (indLista > 0 && !EsSoloLectura()) ? "block" : "none";
+    if (indLista <= 0) return;
+
+    productosListaGlobal.forEach(pr => {
+        let ind = Number(getVal(pr, 'ind', 'Ind'));
+        let indL = Number(getVal(pr, 'indListaPrecios', 'IndListaPrecios'));
+        if (ind > 0 && indL === indLista) {
+            let tr = document.createElement("tr");
+            tr.innerHTML = `
+                <td>${getVal(pr, 'referencia', 'Referencia')}</td>
+                <td><b>${getVal(pr, 'nombreProducto', 'NombreProducto')}</b></td>
+                <td>${getVal(pr, 'descripcion', 'Descripcion')}</td>
+                <td>$${Number(getVal(pr, 'precioProveedor', 'PrecioProveedor') || 0).toFixed(2)}</td>
+            `;
+            tbody.appendChild(tr);
+        }
+    });
 }
 
-function MostrarVersiones() {
-    let htmlVer = document.body ? (document.body.getAttribute("data-html-version") || "2.5.0") : "2.5.0";
-    let textoVersion = "HTML: v" + htmlVer + " | JS: v" + JS_VERSION;
-    let footerEl = document.getElementById("footerVersionInfo");
-    let loginEl = document.getElementById("loginVersionInfo");
-    if (footerEl) footerEl.innerText = textoVersion;
-    if (loginEl) loginEl.innerText = textoVersion;
-}
+async function AgregarProductoLista() {
+    if (EsSoloLectura()) return;
+    let indLista = Number(document.getElementById("lp_selectorLista")?.value || -1);
+    let ref = document.getElementById("pr_referencia").value.trim();
+    let nom = document.getElementById("pr_nombre").value.trim();
+    let desc = document.getElementById("pr_descripcion").value.trim();
+    let precio = Number(document.getElementById("pr_precio").value || 0);
 
-if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", MostrarVersiones);
-} else {
-    MostrarVersiones();
-}
-
-function AlInicio() {
-    MostrarVersiones();
-    let saved = sessionStorage.getItem("followapp_session");
-    if (saved) {
-        try {
-            usuarioSesion = JSON.parse(saved);
-        } catch(e) { usuarioSesion = null; }
+    if (indLista <= 0 || !nom) {
+        showToast("Selecciona una lista e ingresa el nombre del producto.", "error");
+        return;
     }
 
-    if (usuarioSesion) {
-        AplicarSesion();
-        CargarTodo();
+    let vector = [-1, indLista, ref, nom, desc, precio];
+    mostrarLoader("Agregando producto...");
+    try {
+        const res = await fetch(appFollowApp, {
+            method: "POST",
+            body: JSON.stringify({ accion: ESCRIBIR_REGISTRO, hoja: "ProductosLista", pos: -1, vector: vector })
+        });
+        const data = await res.json();
+        if (data.status === "OK") {
+            productosListaGlobal = data.matriz || productosListaGlobal;
+            document.getElementById("pr_referencia").value = "";
+            document.getElementById("pr_nombre").value = "";
+            document.getElementById("pr_descripcion").value = "";
+            document.getElementById("pr_precio").value = "";
+            CargarProductosDeLista();
+            showToast("Producto agregado a la lista.", "success");
+        }
+    } catch (e) {
+        showToast("Error al agregar producto.", "error");
+    } finally {
+        ocultarLoader();
+    }
+}
+
+// ============================================================================
+// ÓRDENES DE COMPRA E IMPRESIÓN EN INGLÉS
+// ============================================================================
+function FiltraConsecutivoOrden(o) {
+    let f = (document.getElementById("filtroConsecutivoOrden")?.value || "").toLowerCase();
+    return !f || String(getVal(o, 'consecutivoOrden', 'ConsecutivoOrden')).toLowerCase().includes(f);
+}
+function FiltraProveedorOrden(o) {
+    let f = (document.getElementById("filtroProveedorOrden")?.value || "").toLowerCase();
+    if (!f) return true;
+    let indP = Number(getVal(o, 'indProveedor', 'IndProveedor'));
+    let p = proveedoresGlobal.find(x => Number(getVal(x, 'ind', 'Ind')) === indP);
+    let nomP = p ? String(getVal(p, 'nombre', 'Nombre')) : "";
+    return nomP.toLowerCase().includes(f);
+}
+function FiltraFechaOrden(o) {
+    let f = (document.getElementById("filtroFechaOrden")?.value || "").toLowerCase();
+    return !f || String(getVal(o, 'fechaOrden', 'FechaOrden')).toLowerCase().includes(f);
+}
+function FiltraFleteOrden(o) {
+    let f = document.getElementById("filtroFleteOrden")?.value || "";
+    return !f || String(getVal(o, 'incluyeFlete', 'IncluyeFlete')).toUpperCase() === f.toUpperCase();
+}
+function FiltraValorOrden(o) {
+    let f = (document.getElementById("filtroValorOrden")?.value || "").toLowerCase();
+    return !f || String(getVal(o, 'valorTotal', 'ValorTotal')).toLowerCase().includes(f);
+}
+
+function ListarOrdenes() {
+    let tbody = document.getElementById("bodyOrdenes");
+    if (!tbody) return;
+    tbody.innerHTML = "";
+
+    let esLectura = EsSoloLectura();
+    let coincidencias = 0;
+
+    for (let i = 0; i < ordenesCompraGlobal.length; i++) {
+        let o = ordenesCompraGlobal[i];
+        let ind = Number(getVal(o, 'ind', 'Ind'));
+        if (!ind || ind === 0) continue;
+
+        if (!FiltraConsecutivoOrden(o)) continue;
+        if (!FiltraProveedorOrden(o)) continue;
+        if (!FiltraFechaOrden(o)) continue;
+        if (!FiltraFleteOrden(o)) continue;
+        if (!FiltraValorOrden(o)) continue;
+
+        coincidencias++;
+        let indP = Number(getVal(o, 'indProveedor', 'IndProveedor'));
+        let p = proveedoresGlobal.find(x => Number(getVal(x, 'ind', 'Ind')) === indP);
+        let nomP = p ? getVal(p, 'nombre', 'Nombre') : "Proveedor N/A";
+        let val = Number(getVal(o, 'valorTotal', 'ValorTotal') || 0);
+
+        let tr = document.createElement("tr");
+        tr.innerHTML = `
+            <td><b>${getVal(o, 'consecutivoOrden', 'ConsecutivoOrden')}</b></td>
+            <td>${nomP}</td>
+            <td>${getVal(o, 'fechaOrden', 'FechaOrden')}</td>
+            <td>${getVal(o, 'incluyeFlete', 'IncluyeFlete')}</td>
+            <td>$${val.toFixed(2)}</td>
+            <td class="w3-center">
+                <button class="w3-button w3-tiny w3-teal w3-round" onclick="EditarOrden(${ind})">${esLectura ? 'Ver' : 'Editar'}</button>
+                <button class="w3-button w3-tiny w3-blue w3-round" onclick="ImprimirOrden(${ind})"><i class="fa fa-print"></i> PO</button>
+            </td>
+        `;
+        tbody.appendChild(tr);
+    }
+
+    let btnAg = document.getElementById("agregarOrden");
+    let icoF = document.getElementById("filtroOrdenes");
+    if (btnAg && icoF) {
+        btnAg.style.display = "none";
+        icoF.style.display = "inline-block";
+    }
+}
+
+function AgregarOrden() {
+    EditarOrden(-1);
+}
+
+function EditarOrden(ind) {
+    ordenActualInd = Number(ind);
+    itemsOrdenActual = [];
+
+    let selProv = document.getElementById("po_proveedor");
+    selProv.innerHTML = `<option value="-1">-- Seleccione Proveedor --</option>`;
+    proveedoresGlobal.forEach(p => {
+        let idP = Number(getVal(p, 'ind', 'Ind'));
+        if (idP > 0) {
+            let opt = document.createElement("option");
+            opt.value = idP;
+            opt.text = getVal(p, 'nombre', 'Nombre');
+            selProv.appendChild(opt);
+        }
+    });
+
+    if (ordenActualInd === -1) {
+        let anio = new Date().getFullYear();
+        document.getElementById("po_consecutivo").value = `PO-${anio}-${String(ordenesCompraGlobal.length + 1).padStart(3, '0')}`;
+        document.getElementById("po_fecha").value = new Date().toISOString().split("T")[0];
+        document.getElementById("po_incluyeFlete").checked = false;
+        document.getElementById("po_observaciones").value = "";
+        CargarListasProveedor();
     } else {
-        document.getElementById("modalLogin").style.display = "flex";
-        document.getElementById("badgeUsuario").style.display = "none";
+        let o = ordenesCompraGlobal.find(x => Number(getVal(x, 'ind', 'Ind')) === ordenActualInd);
+        if (!o) return;
+        selProv.value = getVal(o, 'indProveedor', 'IndProveedor');
+        CargarListasProveedor();
+        document.getElementById("po_listaPrecios").value = getVal(o, 'indListaPrecios', 'IndListaPrecios');
+        HabilitarSelectorProductos();
+        document.getElementById("po_consecutivo").value = getVal(o, 'consecutivoOrden', 'ConsecutivoOrden');
+        document.getElementById("po_fecha").value = getVal(o, 'fechaOrden', 'FechaOrden');
+        document.getElementById("po_incluyeFlete").checked = (String(getVal(o, 'incluyeFlete', 'IncluyeFlete')).toUpperCase() === "SI");
+        document.getElementById("po_observaciones").value = getVal(o, 'observaciones', 'Observaciones');
+
+        detalleOrdenesGlobal.forEach(d => {
+            let idReg = Number(getVal(d, 'ind', 'Ind'));
+            let idOrd = Number(getVal(d, 'indOrdenCompra', 'IndOrdenCompra', 'indordencompra', 'indOrden'));
+            if (idReg !== 0 && idOrd === ordenActualInd) {
+                itemsOrdenActual.push({
+                    referencia: getVal(d, 'referencia', 'Referencia'),
+                    nombreProducto: getVal(d, 'nombreProducto', 'NombreProducto'),
+                    cantidad: Number(getVal(d, 'cantidad', 'Cantidad') || 0),
+                    precioUnitario: Number(getVal(d, 'precioUnitario', 'PrecioUnitario') || 0),
+                    valorTotal: Number(getVal(d, 'valorTotal', 'ValorTotal') || 0)
+                });
+            }
+        });
+    }
+    RenderizarItemsOrden();
+    document.getElementById("modalOrden").style.display = "block";
+}
+
+function CargarListasProveedor() {
+    let indProv = Number(document.getElementById("po_proveedor")?.value || -1);
+    let selLP = document.getElementById("po_listaPrecios");
+    if (!selLP) return;
+    selLP.innerHTML = `<option value="-1">-- Seleccione Lista de Precios --</option>`;
+
+    listasPreciosGlobal.forEach(lp => {
+        let idL = Number(getVal(lp, 'ind', 'Ind'));
+        let idP = Number(getVal(lp, 'indProveedor', 'IndProveedor'));
+        if (idL > 0 && idP === indProv) {
+            let opt = document.createElement("option");
+            opt.value = idL;
+            opt.text = `${getVal(lp, 'consecutivoLista', 'ConsecutivoLista')} - ${getVal(lp, 'nombreLista', 'NombreLista')}`;
+            selLP.appendChild(opt);
+        }
+    });
+    HabilitarSelectorProductos();
+}
+
+function HabilitarSelectorProductos() {
+    let indLista = Number(document.getElementById("po_listaPrecios")?.value || -1);
+    let selProd = document.getElementById("po_selectorProducto");
+    let btnAdd = document.getElementById("btnAgregarItemPO");
+    if (!selProd || !btnAdd) return;
+
+    selProd.innerHTML = `<option value="-1">-- Seleccione Producto --</option>`;
+    if (indLista <= 0) {
+        selProd.disabled = true;
+        btnAdd.disabled = true;
+        return;
+    }
+
+    productosListaGlobal.forEach(pr => {
+        let idPr = Number(getVal(pr, 'ind', 'Ind'));
+        let idL = Number(getVal(pr, 'indListaPrecios', 'IndListaPrecios'));
+        if (idPr > 0 && idL === indLista) {
+            let opt = document.createElement("option");
+            opt.value = idPr;
+            opt.text = `[${getVal(pr, 'referencia', 'Referencia')}] ${getVal(pr, 'nombreProducto', 'NombreProducto')} - $${Number(getVal(pr, 'precioProveedor', 'PrecioProveedor') || 0).toFixed(2)}`;
+            selProd.appendChild(opt);
+        }
+    });
+
+    selProd.disabled = false;
+    btnAdd.disabled = EsSoloLectura();
+}
+
+function AgregarItemAOrden() {
+    let idProd = Number(document.getElementById("po_selectorProducto")?.value || -1);
+    let cant = Number(document.getElementById("po_cantidadProducto")?.value || 1);
+    if (idProd <= 0 || cant <= 0) {
+        showToast("Selecciona un producto y una cantidad válida.", "error");
+        return;
+    }
+
+    let prod = productosListaGlobal.find(p => Number(getVal(p, 'ind', 'Ind')) === idProd);
+    if (!prod) return;
+
+    let pUnit = Number(getVal(prod, 'precioProveedor', 'PrecioProveedor') || 0);
+    itemsOrdenActual.push({
+        referencia: getVal(prod, 'referencia', 'Referencia'),
+        nombreProducto: getVal(prod, 'nombreProducto', 'NombreProducto'),
+        cantidad: cant,
+        precioUnitario: pUnit,
+        valorTotal: cant * pUnit
+    });
+
+    RenderizarItemsOrden();
+}
+
+function EliminarItemOrden(idx) {
+    itemsOrdenActual.splice(idx, 1);
+    RenderizarItemsOrden();
+}
+
+function RenderizarItemsOrden() {
+    let tbody = document.getElementById("bodyItemsPO");
+    if (!tbody) return;
+    tbody.innerHTML = "";
+    let total = 0;
+
+    itemsOrdenActual.forEach((it, idx) => {
+        total += Number(it.valorTotal || 0);
+        let tr = document.createElement("tr");
+        tr.innerHTML = `
+            <td>${idx + 1}</td>
+            <td>${it.referencia}</td>
+            <td>${it.nombreProducto}</td>
+            <td>${it.cantidad}</td>
+            <td>$${Number(it.precioUnitario).toFixed(2)}</td>
+            <td>$${Number(it.valorTotal).toFixed(2)}</td>
+            <td><button class="w3-button w3-tiny w3-red w3-round" onclick="EliminarItemOrden(${idx})">✖</button></td>
+        `;
+        tbody.appendChild(tr);
+    });
+
+    let lblTotal = document.getElementById("totalMontoPO");
+    if (lblTotal) lblTotal.innerHTML = `<b>$${total.toFixed(2)}</b>`;
+}
+
+async function GuardarOrdenCompra() {
+    if (EsSoloLectura()) return;
+    let indProv = Number(document.getElementById("po_proveedor")?.value || -1);
+    let indLista = Number(document.getElementById("po_listaPrecios")?.value || -1);
+    let consecutivo = document.getElementById("po_consecutivo").value.trim();
+    let fecha = document.getElementById("po_fecha").value;
+    let flete = document.getElementById("po_incluyeFlete").checked ? "SI" : "NO";
+    let obs = document.getElementById("po_observaciones").value;
+
+    if (indProv <= 0 || !consecutivo || itemsOrdenActual.length === 0) {
+        showToast("Selecciona proveedor, consecutivo y agrega al menos un producto.", "error");
+        return;
+    }
+
+    let totalOrden = itemsOrdenActual.reduce((acc, it) => acc + Number(it.valorTotal || 0), 0);
+    let vectorOrden = [ordenActualInd, indProv, indLista, consecutivo, fecha, flete, obs, totalOrden];
+
+    mostrarLoader("Emitiendo orden de compra...");
+    try {
+        const res = await fetch(appFollowApp, {
+            method: "POST",
+            body: JSON.stringify({
+                accion: GUARDAR_ORDEN_COMPLETA,
+                pos: ordenActualInd,
+                orden: vectorOrden,
+                detalles: itemsOrdenActual
+            })
+        });
+        const data = await res.json();
+        if (data.status === "OK") {
+            ordenesCompraGlobal = data.ordenesCompra || ordenesCompraGlobal;
+            detalleOrdenesGlobal = data.detalleOrdenes || detalleOrdenesGlobal;
+            ListarOrdenes();
+            document.getElementById("modalOrden").style.display = "none";
+            showToast("Orden de compra emitida correctamente.", "success");
+            if (data.indOrden) ImprimirOrden(data.indOrden);
+        } else {
+            showToast(data.message || "Error al emitir la orden.", "error");
+        }
+    } catch (e) {
+        showToast("Error de red al emitir la orden.", "error");
+    } finally {
+        ocultarLoader();
     }
 }
 
-window.onload = AlInicio;
+function ImprimirOrden(indOrden) {
+    let o = ordenesCompraGlobal.find(x => Number(getVal(x, 'ind', 'Ind')) === Number(indOrden));
+    if (!o) return;
+
+    let indP = Number(getVal(o, 'indProveedor', 'IndProveedor'));
+    let p = proveedoresGlobal.find(x => Number(getVal(x, 'ind', 'Ind')) === indP);
+
+    let indL = Number(getVal(o, 'indListaPrecios', 'IndListaPrecios'));
+    let lp = listasPreciosGlobal.find(x => Number(getVal(x, 'ind', 'Ind')) === indL);
+
+    document.getElementById("print_po_number").innerText = getVal(o, 'consecutivoOrden', 'ConsecutivoOrden');
+    document.getElementById("print_po_date").innerText = getVal(o, 'fechaOrden', 'FechaOrden');
+
+    document.getElementById("print_po_vendor_info").innerHTML = p ? `
+        <b>${getVal(p, 'nombre', 'Nombre')}</b><br>
+        Attn: ${getVal(p, 'personaContacto', 'PersonaContacto')}<br>
+        Address: ${getVal(p, 'direccion', 'Direccion')}<br>
+        Email: ${getVal(p, 'correo', 'Correo')} | Phone: ${getVal(p, 'whatsApp', 'WhatsApp')}
+    ` : "N/A";
+
+    document.getElementById("print_po_bank_info").innerHTML = p ? `
+        <b>Bank:</b> ${getVal(p, 'banco', 'Banco')}<br>
+        <b>Account / IBAN:</b> ${getVal(p, 'cuentaPago', 'CuentaPago')}<br>
+        <b>SWIFT / BIC:</b> ${getVal(p, 'swift', 'Swift')}<br>
+        <b>Bank Address:</b> ${getVal(p, 'direccionBanco', 'DireccionBanco')}
+    ` : "N/A";
+
+    document.getElementById("print_po_pricelist_ref").innerText = lp ? `${getVal(lp, 'consecutivoLista', 'ConsecutivoLista')} (${getVal(lp, 'nombreLista', 'NombreLista')})` : "Standard";
+    let flete = String(getVal(o, 'incluyeFlete', 'IncluyeFlete')).toUpperCase() === "SI";
+    document.getElementById("print_po_freight_status").innerText = flete ? "FREIGHT INCLUDED (CIF / DDP)" : "EX-WORKS / FREIGHT EXCLUDED";
+
+    let tbody = document.getElementById("print_po_items_body");
+    tbody.innerHTML = "";
+    let total = 0;
+    let pos = 1;
+
+    detalleOrdenesGlobal.forEach(d => {
+        let idReg = Number(getVal(d, 'ind', 'Ind'));
+        let idOrd = Number(getVal(d, 'indOrdenCompra', 'IndOrdenCompra', 'indordencompra', 'indOrden'));
+        if (idReg !== 0 && idOrd === Number(indOrden)) {
+            let sub = Number(getVal(d, 'valorTotal', 'ValorTotal') || 0);
+            total += sub;
+            let tr = document.createElement("tr");
+            tr.innerHTML = `
+                <td style="text-align:center;">${pos++}</td>
+                <td>${getVal(d, 'referencia', 'Referencia')}</td>
+                <td>${getVal(d, 'nombreProducto', 'NombreProducto')}</td>
+                <td style="text-align:center;">${getVal(d, 'cantidad', 'Cantidad')}</td>
+                <td style="text-align:right;">$${Number(getVal(d, 'precioUnitario', 'PrecioUnitario') || 0).toFixed(2)}</td>
+                <td style="text-align:right;">$${sub.toFixed(2)}</td>
+            `;
+            tbody.appendChild(tr);
+        }
+    });
+
+    document.getElementById("print_po_total_amount").innerText = `$${total.toFixed(2)}`;
+    document.getElementById("print_po_notes").innerText = getVal(o, 'observaciones', 'Observaciones') || "None.";
+    document.getElementById("modalImpresionPO").style.display = "block";
+}
+
+// ============================================================================
+// GESTIÓN DE USUARIOS (ADMINISTRADOR)
+// ============================================================================
+function ListarUsuarios() {
+    let tbody = document.getElementById("bodyUsuarios");
+    if (!tbody) return;
+    tbody.innerHTML = "";
+
+    usuariosGlobal.forEach(u => {
+        let ind = Number(getVal(u, 'ind', 'Ind'));
+        if (!ind || ind === 0) return;
+        let tr = document.createElement("tr");
+        tr.innerHTML = `
+            <td><b>${getVal(u, 'usuario', 'Usuario')}</b></td>
+            <td>${getVal(u, 'nombre', 'Nombre')}</td>
+            <td><span class="w3-tag w3-teal w3-round">${getVal(u, 'rol', 'Rol')}</span></td>
+            <td>${getVal(u, 'estado', 'Estado')}</td>
+            <td class="w3-center">
+                <button class="w3-button w3-tiny w3-teal w3-round" onclick="EditarUsuario(${ind})">Editar</button>
+            </td>
+        `;
+        tbody.appendChild(tr);
+    });
+}
+
+function EditarUsuario(ind) {
+    usuarioEditandoInd = Number(ind);
+    if (usuarioEditandoInd === -1) {
+        document.getElementById("tituloModalUsuario").innerText = "Nuevo Usuario";
+        document.getElementById("u_usuario").value = "";
+        document.getElementById("u_clave").value = "";
+        document.getElementById("u_nombre").value = "";
+        document.getElementById("u_rol").value = "Operativo";
+        document.getElementById("u_estado").value = "Activo";
+    } else {
+        let u = usuariosGlobal.find(x => Number(getVal(x, 'ind', 'Ind')) === usuarioEditandoInd);
+        if (!u) return;
+        document.getElementById("tituloModalUsuario").innerText = "Editar Usuario";
+        document.getElementById("u_usuario").value = getVal(u, 'usuario', 'Usuario');
+        document.getElementById("u_clave").value = getVal(u, 'clave', 'Clave');
+        document.getElementById("u_nombre").value = getVal(u, 'nombre', 'Nombre');
+        document.getElementById("u_rol").value = getVal(u, 'rol', 'Rol') || "Operativo";
+        document.getElementById("u_estado").value = getVal(u, 'estado', 'Estado') || "Activo";
+    }
+    document.getElementById("modalGestionUsuario").style.display = "block";
+}
+
+async function GuardarUsuario() {
+    if (!EsAdministrador()) return;
+    let vector = [
+        usuarioEditandoInd,
+        document.getElementById("u_usuario").value.trim(),
+        document.getElementById("u_clave").value.trim(),
+        document.getElementById("u_nombre").value.trim(),
+        document.getElementById("u_rol").value,
+        document.getElementById("u_estado").value
+    ];
+
+    mostrarLoader("Guardando usuario...");
+    try {
+        const res = await fetch(appFollowApp, {
+            method: "POST",
+            body: JSON.stringify({ accion: GUARDAR_USUARIO, pos: usuarioEditandoInd, vector: vector })
+        });
+        const data = await res.json();
+        if (data.status === "OK") {
+            usuariosGlobal = data.matriz || usuariosGlobal;
+            ListarUsuarios();
+            document.getElementById("modalGestionUsuario").style.display = "none";
+            showToast("Usuario actualizado.", "success");
+        }
+    } catch (e) {
+        showToast("Error al guardar usuario.", "error");
+    } finally {
+        ocultarLoader();
+    }
+}
