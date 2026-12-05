@@ -1,7 +1,7 @@
 // ============================================================================
-// FRONTEND JAVASCRIPT - FOLLOWAPP (v2.5.4 - Mapeo exacto por nombre de columna)
+// FRONTEND JAVASCRIPT - FOLLOWAPP (v2.5.5 - Edición Datos Contacto y Cierre Modal)
 // ============================================================================
-const JS_VERSION = "2.5.4";
+const JS_VERSION = "2.5.5";
 const appFollowApp = 'https://script.google.com/macros/s/AKfycbxpiAuw_K8GgqkL7aNJyEO2feUfKT4ArMuARtHLwB_g4md18i1ucEwKt8g6khCKE2mRKw/exec';
 
 // Constantes de acciones API
@@ -34,6 +34,7 @@ let tareaActualInicioInd = -1;
 let proveedorActualInd = -1;
 let ordenActualInd = -1;
 let usuarioEditandoInd = -1;
+let datoContactoEditandoInd = -1;
 let itemsOrdenActual = [];
 
 // ============================================================================
@@ -826,6 +827,8 @@ function EsEmpresa() {
 
 function EditarContacto(ind) {
     contactoActualInd = Number(ind);
+    datoContactoEditandoInd = -1;
+    CancelarEdicionDatoContacto();
     CerrarPanel();
 
     let selEmp = document.getElementById("c_empresa");
@@ -987,22 +990,68 @@ function ListarDatosContacto(indContacto) {
             tdDato.innerText = getVal(dc, 'dato', 'Dato', 'valor', 'Valor') || vals[3] || "";
             let tdAcc = document.createElement("td");
             tdAcc.className = "w3-center";
+            tdAcc.style.whiteSpace = "nowrap";
+
+            let btnCopiar = document.createElement("button");
+            btnCopiar.className = "w3-button w3-tiny w3-teal w3-round";
+            btnCopiar.style.marginRight = "4px";
+            btnCopiar.title = "Copiar dato";
+            btnCopiar.innerText = "Copiar";
+            btnCopiar.onclick = () => {
+                navigator.clipboard?.writeText(tdDato.innerText);
+                showToast("Copiado al portapapeles", "info");
+            };
+            tdAcc.appendChild(btnCopiar);
+
             if (!esLectura) {
-                let btn = document.createElement("button");
-                btn.className = "w3-button w3-tiny w3-teal w3-round";
-                btn.innerText = "Copiar";
-                btn.onclick = () => {
-                    navigator.clipboard?.writeText(tdDato.innerText);
-                    showToast("Copiado al portapapeles", "info");
-                };
-                tdAcc.appendChild(btn);
+                let btnEditar = document.createElement("button");
+                btnEditar.className = "w3-button w3-tiny w3-blue w3-round";
+                btnEditar.title = "Editar dato";
+                btnEditar.innerText = "Editar";
+                btnEditar.onclick = () => EditarDatoContacto(idReg, tdTipo.innerText, tdDato.innerText);
+                tdAcc.appendChild(btnEditar);
             }
+
             tr.appendChild(tdTipo);
             tr.appendChild(tdDato);
             tr.appendChild(tdAcc);
             tbody.appendChild(tr);
         }
     });
+}
+
+function EditarDatoContacto(indDato, tipo, dato) {
+    if (EsSoloLectura()) return;
+    datoContactoEditandoInd = Number(indDato);
+    let inpTipo = document.getElementById("nuevoTipoDato");
+    let inpDato = document.getElementById("nuevoDato");
+    let btnAgregar = document.getElementById("botonAgregrarDatoContacto");
+
+    if (inpTipo) inpTipo.value = tipo;
+    if (inpDato) {
+        inpDato.value = dato;
+        inpDato.focus();
+    }
+    if (btnAgregar) {
+        btnAgregar.innerText = "Actualizar";
+        btnAgregar.classList.remove("w3-teal");
+        btnAgregar.classList.add("w3-blue");
+    }
+}
+
+function CancelarEdicionDatoContacto() {
+    datoContactoEditandoInd = -1;
+    let inpTipo = document.getElementById("nuevoTipoDato");
+    let inpDato = document.getElementById("nuevoDato");
+    let btnAgregar = document.getElementById("botonAgregrarDatoContacto");
+
+    if (inpTipo) inpTipo.value = "";
+    if (inpDato) inpDato.value = "";
+    if (btnAgregar) {
+        btnAgregar.innerText = "Agregar";
+        btnAgregar.classList.remove("w3-blue");
+        btnAgregar.classList.add("w3-teal");
+    }
 }
 
 function ValidarDatoContacto() {}
@@ -1016,20 +1065,20 @@ async function AgregarDatoContacto() {
         return;
     }
 
-    let vector = [-1, contactoActualInd, tipo, dato];
-    mostrarLoader("Agregando dato...");
+    let posEscribir = datoContactoEditandoInd > 0 ? datoContactoEditandoInd : -1;
+    let vector = [posEscribir, contactoActualInd, tipo, dato];
+    mostrarLoader(posEscribir > 0 ? "Actualizando dato..." : "Agregando dato...");
     try {
         const res = await fetch(appFollowApp, {
             method: "POST",
-            body: JSON.stringify({ accion: ESCRIBIR_REGISTRO, hoja: "DatosContacto", pos: -1, vector: vector })
+            body: JSON.stringify({ accion: ESCRIBIR_REGISTRO, hoja: "DatosContacto", pos: posEscribir, vector: vector })
         });
         const data = await res.json();
         if (data.status === "OK") {
             datosContactoGlobal = data.matriz || datosContactoGlobal;
-            document.getElementById("nuevoTipoDato").value = "";
-            document.getElementById("nuevoDato").value = "";
+            CancelarEdicionDatoContacto();
             ListarDatosContacto(contactoActualInd);
-            showToast("Dato agregado.", "success");
+            showToast(posEscribir > 0 ? "Dato actualizado." : "Dato agregado.", "success");
         }
     } catch (e) {
         showToast("Error al guardar dato.", "error");
@@ -1131,7 +1180,7 @@ function ListarTareas(indContacto) {
                 <span class="w3-tag w3-tiny w3-round w3-light-grey">${est}</span>
             </div>
             <div style="margin:6px 0; white-space: pre-wrap;">${desc}</div>
-            ${!esLectura ? `<button class="w3-button w3-tiny w3-teal w3-round" onclick="AtenderTarea(${indT})"><i class="fa fa-edit"></i> Editar / Atender</button>` : ''}
+            ${!esLectura ? `<button class="w3-button w3-tiny w3-teal w3-round" onclick="document.getElementById('modalContacto').style.display='none'; AtenderTarea(${indT});"><i class="fa fa-edit"></i> Editar / Atender</button>` : ''}
         `;
         cont.appendChild(card);
     });
