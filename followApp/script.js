@@ -1,7 +1,7 @@
 // ============================================================================
-// FRONTEND JAVASCRIPT - FOLLOWAPP (v2.5.3 - Orden de columnas Tareas corregido)
+// FRONTEND JAVASCRIPT - FOLLOWAPP (v2.5.4 - Mapeo exacto por nombre de columna)
 // ============================================================================
-const JS_VERSION = "2.5.3";
+const JS_VERSION = "2.5.4";
 const appFollowApp = 'https://script.google.com/macros/s/AKfycbxpiAuw_K8GgqkL7aNJyEO2feUfKT4ArMuARtHLwB_g4md18i1ucEwKt8g6khCKE2mRKw/exec';
 
 // Constantes de acciones API
@@ -544,23 +544,21 @@ async function ActualizarTarea() {
     let t = tareasGlobal.find(x => Number(getVal(x, 'ind', 'Ind')) === tareaActualInicioInd);
     if (!t) return;
 
-    // Orden exacto en hoja Tareas:
-    // [0:Ind, 1:IndContacto, 2:FechaInicio, 3:Descripcion, 4:FechaEjecucion, 5:Estado, 6:Prioridad]
-    let vector = [
-        tareaActualInicioInd,
-        Number(getVal(t, 'indContacto', 'IndContacto')),
-        getVal(t, 'fechaInicio', 'FechaInicio') || new Date().toISOString().split("T")[0],
-        document.getElementById("i_descripcion").value,
-        document.getElementById("i_fechaTarea").value,
-        document.getElementById("i_estadoTarea").value,
-        Number(document.getElementById("i_prioridadTarea").value)
-    ];
+    // Enviamos objeto nombrado para que el servidor escriba exactamente debajo de cada encabezado
+    let datosTarea = {
+        ind: tareaActualInicioInd,
+        indContacto: Number(getVal(t, 'indContacto', 'IndContacto')),
+        descripcion: document.getElementById("i_descripcion").value,
+        fechaEjecucion: document.getElementById("i_fechaTarea").value,
+        estado: document.getElementById("i_estadoTarea").value,
+        prioridad: Number(document.getElementById("i_prioridadTarea").value)
+    };
 
     mostrarLoader("Actualizando tarea...");
     try {
         const res = await fetch(appFollowApp, {
             method: "POST",
-            body: JSON.stringify({ accion: ESCRIBIR_REGISTRO, hoja: "Tareas", pos: tareaActualInicioInd, vector: vector })
+            body: JSON.stringify({ accion: ESCRIBIR_REGISTRO, hoja: "Tareas", pos: tareaActualInicioInd, vector: datosTarea })
         });
         const data = await res.json();
         if (data.status === "OK") {
@@ -1154,15 +1152,21 @@ async function GuardarTarea(pos) {
     }
 
     let hoy = new Date().toISOString().split("T")[0];
-    // Orden exacto en hoja Tareas:
-    // [0:Ind, 1:IndContacto, 2:FechaInicio, 3:Descripcion, 4:FechaEjecucion, 5:Estado, 6:Prioridad]
-    let vector = [Number(pos), contactoActualInd, hoy, desc, fecha, est, prio];
+    let datosTarea = {
+        ind: Number(pos),
+        indContacto: contactoActualInd,
+        fechaInicio: hoy,
+        descripcion: desc,
+        fechaEjecucion: fecha,
+        estado: est,
+        prioridad: prio
+    };
 
     mostrarLoader("Guardando tarea...");
     try {
         const res = await fetch(appFollowApp, {
             method: "POST",
-            body: JSON.stringify({ accion: ESCRIBIR_REGISTRO, hoja: "Tareas", pos: Number(pos), vector: vector })
+            body: JSON.stringify({ accion: ESCRIBIR_REGISTRO, hoja: "Tareas", pos: Number(pos), vector: datosTarea })
         });
         const data = await res.json();
         if (data.status === "OK") {
