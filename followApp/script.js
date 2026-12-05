@@ -1,7 +1,7 @@
 // ============================================================================
-// FRONTEND JAVASCRIPT - FOLLOWAPP (v2.5.1 - Completo y blindado)
+// FRONTEND JAVASCRIPT - FOLLOWAPP (v2.5.2 - Completo y blindado)
 // ============================================================================
-const JS_VERSION = "2.5.1";
+const JS_VERSION = "2.5.2";
 const appFollowApp = 'https://script.google.com/macros/s/AKfycbxpiAuw_K8GgqkL7aNJyEO2feUfKT4ArMuARtHLwB_g4md18i1ucEwKt8g6khCKE2mRKw/exec';
 
 // Constantes de acciones API
