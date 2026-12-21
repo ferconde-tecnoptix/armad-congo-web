@@ -1,7 +1,7 @@
 // ============================================================================
-// FRONTEND JAVASCRIPT - FOLLOWAPP (v2.5.7 - Mapeo exacto de Empresas con tildes)
+// FRONTEND JAVASCRIPT - FOLLOWAPP (v2.5.8 - Mantener abiertas ventanas al guardar)
 // ============================================================================
-const JS_VERSION = "2.5.7";
+const JS_VERSION = "2.5.8";
 const appFollowApp = 'https://script.google.com/macros/s/AKfycbxpiAuw_K8GgqkL7aNJyEO2feUfKT4ArMuARtHLwB_g4md18i1ucEwKt8g6khCKE2mRKw/exec';
 
 // Constantes de acciones API
@@ -716,8 +716,12 @@ async function GuardarEmpresa() {
         const data = await res.json();
         if (data.status === "OK") {
             empresasGlobal = data.matriz || empresasGlobal;
+            if (data.ind !== undefined && Number(data.ind) > 0) {
+                empresaActualInd = Number(data.ind);
+                document.getElementById("tituloModalEmpresa").innerText = "Editar Empresa";
+                document.getElementById("controlPanelContactos").style.display = "block";
+            }
             ListarEmpresas();
-            document.getElementById("modalEmpresa").style.display = "none";
             showToast("Empresa guardada correctamente.", "success");
         }
     } catch (e) {
@@ -934,9 +938,13 @@ async function GuardarContacto() {
         if (data.status === "OK") {
             empresasGlobal = data.empresas || empresasGlobal;
             contactosGlobal = data.contactos || contactosGlobal;
+            if (data.ind !== undefined && Number(data.ind) > 0) {
+                contactoActualInd = Number(data.ind);
+                document.getElementById("tituloModalContacto").innerText = "Editar Contacto";
+                document.getElementById("controlPanel").style.display = "block";
+            }
             ListarContactos();
             ListarEmpresas();
-            document.getElementById("modalContacto").style.display = "none";
             showToast("Contacto guardado.", "success");
         }
     } catch (e) {
