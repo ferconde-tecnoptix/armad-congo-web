@@ -1,7 +1,7 @@
 // ============================================================================
-// FRONTEND JAVASCRIPT - FOLLOWAPP (v2.5.8 - Mantener abiertas ventanas al guardar)
+// FRONTEND JAVASCRIPT - FOLLOWAPP (v2.5.9 - Soporte TipoPersona y Profesión/Cargo)
 // ============================================================================
-const JS_VERSION = "2.5.8";
+const JS_VERSION = "2.5.9";
 const appFollowApp = 'https://script.google.com/macros/s/AKfycbxpiAuw_K8GgqkL7aNJyEO2feUfKT4ArMuARtHLwB_g4md18i1ucEwKt8g6khCKE2mRKw/exec';
 
 // Constantes de acciones API
@@ -500,7 +500,7 @@ function AtenderTarea(indT) {
 
     document.getElementById("i_nombre").innerText = c ? getVal(c, 'nombre', 'Nombre') : "N/A";
     document.getElementById("i_apellido").innerText = c ? getVal(c, 'apellido', 'Apellido') : "";
-    document.getElementById("i_cargo").innerText = c ? getVal(c, 'cargo', 'Cargo', 'profesion', 'Profesión', 'puesto', 'ocupacion') : "";
+    document.getElementById("i_cargo").innerText = c ? getVal(c, 'cargo', 'Cargo', 'profesion', 'Profesión', 'Profesión/Cargo', 'profesion/cargo', 'puesto', 'ocupacion') : "";
     document.getElementById("i_empresa").innerText = e ? getVal(e, 'nombre', 'Nombre') : "Independiente";
 
     let btnVerC = document.getElementById("i_verContacto");
@@ -676,7 +676,7 @@ function EditarEmpresa(ind) {
         document.getElementById("e_ciudad").value = getVal(e, 'ciudad', 'Ciudad');
         document.getElementById("e_departamento").value = getVal(e, 'departamento', 'Departamento');
         document.getElementById("e_pais").value = getVal(e, 'pais', 'País', 'country');
-        document.getElementById("e_tipoID").value = getVal(e, 'tipoId', 'TipoId', 'tipoID', 'TipoID');
+        document.getElementById("e_tipoID").value = getVal(e, 'tipoPersona', 'TipoPersona', 'tipoId', 'TipoId', 'tipoID', 'TipoID');
         document.getElementById("e_identificacion").value = getVal(e, 'id', 'Id', 'identificacion', 'Identificación');
         document.getElementById("e_direccion").value = getVal(e, 'direccion', 'Dirección');
         document.getElementById("controlPanelContactos").style.display = "block";
@@ -791,7 +791,7 @@ function ListarContactos() {
 
         let nom = String(getVal(c, 'nombre', 'Nombre'));
         let ape = String(getVal(c, 'apellido', 'Apellido'));
-        let car = String(getVal(c, 'cargo', 'Cargo', 'profesion', 'Profesión', 'puesto', 'ocupacion'));
+        let car = String(getVal(c, 'cargo', 'Cargo', 'profesion', 'Profesión', 'Profesión/Cargo', 'profesion/cargo', 'puesto', 'ocupacion'));
         let indEmp = Number(getVal(c, 'indEmpresa', 'IndEmpresa') || -1);
         let empObj = empresasGlobal.find(e => Number(getVal(e, 'ind', 'Ind')) === indEmp);
         let nomEmp = empObj ? String(getVal(empObj, 'nombre', 'Nombre')) : "Independiente";
@@ -879,7 +879,7 @@ function EditarContacto(ind) {
         document.getElementById("tituloModalContacto").innerText = esLectura ? "Detalle del Contacto" : "Editar Contacto";
         document.getElementById("c_nombre").value = getVal(c, 'nombre', 'Nombre');
         document.getElementById("c_apellido").value = getVal(c, 'apellido', 'Apellido');
-        document.getElementById("c_cargo").value = getVal(c, 'cargo', 'Cargo', 'profesion', 'Profesión', 'puesto', 'ocupacion');
+        document.getElementById("c_cargo").value = getVal(c, 'cargo', 'Cargo', 'profesion', 'Profesión', 'Profesión/Cargo', 'profesion/cargo', 'puesto', 'ocupacion');
         let idEmp = Number(getVal(c, 'indEmpresa', 'IndEmpresa') || -1);
         document.getElementById("c_esEmpresa").checked = (idEmp === -1);
         selEmp.value = idEmp;
