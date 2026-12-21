@@ -1,7 +1,7 @@
 // ============================================================================
-// FRONTEND JAVASCRIPT - FOLLOWAPP (v2.6.0 - Limpieza de campos Seguimiento y Tareas)
+// FRONTEND JAVASCRIPT - FOLLOWAPP (v2.6.1)
 // ============================================================================
-const JS_VERSION = "2.6.0";
+const JS_VERSION = "2.6.1";
 const appFollowApp = 'https://script.google.com/macros/s/AKfycbxpiAuw_K8GgqkL7aNJyEO2feUfKT4ArMuARtHLwB_g4md18i1ucEwKt8g6khCKE2mRKw/exec';
 
 // Acciones API
@@ -555,6 +555,20 @@ function ListarEmpresas() {
         `;
         tbody.appendChild(tr);
     });
+
+    // Mostrar botón rápido "Agregar" si hay filtros activos y no hay coincidencias
+    const hayFiltrosEmp = Boolean(fNom || fCiu || fDep || fPai || fId);
+    const btnAgregarEmp = document.getElementById("agregarEmpresa");
+    const icoFiltroEmp = document.getElementById("filtroEmpresas");
+    if (btnAgregarEmp && icoFiltroEmp) {
+        const mostrarAgregar = hayFiltrosEmp && tbody.children.length === 0 && !EsSoloLectura();
+        btnAgregarEmp.style.display = mostrarAgregar ? "inline-block" : "none";
+        icoFiltroEmp.style.display = mostrarAgregar ? "none" : "inline-block";
+    }
+}
+
+function AgregarEmpresa() {
+    EditarEmpresa(-1);
 }
 
 function EditarEmpresa(ind) {
@@ -565,6 +579,13 @@ function EditarEmpresa(ind) {
         document.getElementById("tituloModalEmpresa").textContent = "Nueva Empresa";
         ["e_nombre", "e_descripcion", "e_tipoID", "e_identificacion", "e_pais", "e_departamento", "e_ciudad", "e_direccion"]
             .forEach(id => document.getElementById(id).value = "");
+
+        // Prellenar con los criterios actuales de búsqueda para evitar duplicados y ahorrar tiempo
+        document.getElementById("e_nombre").value = (document.getElementById("filtroNombreEmpresa")?.value || "").trim();
+        document.getElementById("e_ciudad").value = (document.getElementById("filtroCiudadEmpresa")?.value || "").trim();
+        document.getElementById("e_departamento").value = (document.getElementById("filtroDepartamentoEmpresa")?.value || "").trim();
+        document.getElementById("e_pais").value = (document.getElementById("filtroPaisEmpresa")?.value || "").trim();
+        document.getElementById("e_identificacion").value = (document.getElementById("filtroIdentificacionEmpresa")?.value || "").trim();
     } else {
         const e = empresasGlobal.find(x => Number(getVal(x, ["ind", "Ind"], 0)) === empresaActualInd);
         if (!e) return;
@@ -703,6 +724,20 @@ function ListarContactos() {
         `;
         tbody.appendChild(tr);
     });
+
+    // Mostrar botón rápido "Agregar" si hay filtros activos y no hay coincidencias
+    const hayFiltrosCon = Boolean(fNom || fApe || fCar || fEmp);
+    const btnAgregarCon = document.getElementById("agregarContacto");
+    const icoFiltroCon = document.getElementById("filtroContactos");
+    if (btnAgregarCon && icoFiltroCon) {
+        const mostrarAgregar = hayFiltrosCon && tbody.children.length === 0 && !EsSoloLectura();
+        btnAgregarCon.style.display = mostrarAgregar ? "inline-block" : "none";
+        icoFiltroCon.style.display = mostrarAgregar ? "none" : "inline-block";
+    }
+}
+
+function AgregarContacto() {
+    EditarContacto(-1);
 }
 
 function CargarSelectorEmpresas(seleccion = -1) {
@@ -756,12 +791,20 @@ function EditarContacto(ind) {
 
     if (contactoActualInd === -1) {
         document.getElementById("tituloModalContacto").textContent = "Nuevo Contacto";
-        document.getElementById("c_nombre").value = "";
-        document.getElementById("c_apellido").value = "";
-        document.getElementById("c_cargo").value = "";
+        document.getElementById("c_nombre").value = (document.getElementById("filtroNombreContacto")?.value || "").trim();
+        document.getElementById("c_apellido").value = (document.getElementById("filtroApellidoContacto")?.value || "").trim();
+        document.getElementById("c_cargo").value = (document.getElementById("filtroCargoContacto")?.value || "").trim();
         document.getElementById("c_esEmpresa").checked = false;
         document.getElementById("c_empresa").disabled = false;
-        CargarSelectorEmpresas(-1);
+
+        // Si hay texto en el filtro de empresa, intentar preseleccionar la primera coincidencia
+        let empPreseleccionada = -1;
+        const fEmpTxt = normalizarClave(document.getElementById("filtroEmpresaContacto")?.value || "");
+        if (fEmpTxt) {
+            const empMatch = empresasGlobal.find(e => normalizarClave(getVal(e, ["nombre", "Nombre"])).includes(fEmpTxt));
+            if (empMatch) empPreseleccionada = Number(getVal(empMatch, ["ind", "Ind"], 0));
+        }
+        CargarSelectorEmpresas(empPreseleccionada);
     } else {
         const c = contactosGlobal.find(x => Number(getVal(x, ["ind", "Ind"], 0)) === contactoActualInd);
         if (!c) return;
