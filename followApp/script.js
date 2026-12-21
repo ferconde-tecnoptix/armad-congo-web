@@ -1,7 +1,7 @@
 // ============================================================================
-// FRONTEND JAVASCRIPT - FOLLOWAPP (v2.5.6 - Normalización de Tildes y Sinónimos)
+// FRONTEND JAVASCRIPT - FOLLOWAPP (v2.5.7 - Mapeo exacto de Empresas con tildes)
 // ============================================================================
-const JS_VERSION = "2.5.6";
+const JS_VERSION = "2.5.7";
 const appFollowApp = 'https://script.google.com/macros/s/AKfycbxpiAuw_K8GgqkL7aNJyEO2feUfKT4ArMuARtHLwB_g4md18i1ucEwKt8g6khCKE2mRKw/exec';
 
 // Constantes de acciones API
@@ -692,23 +692,26 @@ async function GuardarEmpresa() {
         return;
     }
 
-    let vector = [
-        empresaActualInd,
-        nombre,
-        document.getElementById("e_descripcion").value,
-        document.getElementById("e_ciudad").value,
-        document.getElementById("e_departamento").value,
-        document.getElementById("e_pais").value,
-        document.getElementById("e_tipoID").value,
-        document.getElementById("e_identificacion").value,
-        document.getElementById("e_direccion").value
-    ];
+    // Enviamos objeto nombrado para que el backend mapee cada dato según el encabezado real de la hoja Empresas
+    // Orden real: Ind | Nombre | Descripcion | Ciudad | Departamento | País | Dirección | TipoPersona | Identificación | Estado
+    let datosEmpresa = {
+        ind: empresaActualInd,
+        nombre: nombre,
+        descripcion: document.getElementById("e_descripcion").value,
+        ciudad: document.getElementById("e_ciudad").value,
+        departamento: document.getElementById("e_departamento").value,
+        pais: document.getElementById("e_pais").value,
+        direccion: document.getElementById("e_direccion").value,
+        tipoPersona: document.getElementById("e_tipoID").value,
+        identificacion: document.getElementById("e_identificacion").value,
+        estado: "Activo"
+    };
 
     mostrarLoader("Guardando empresa...");
     try {
         const res = await fetch(appFollowApp, {
             method: "POST",
-            body: JSON.stringify({ accion: ESCRIBIR_REGISTRO, hoja: "Empresas", pos: empresaActualInd, vector: vector })
+            body: JSON.stringify({ accion: ESCRIBIR_REGISTRO, hoja: "Empresas", pos: empresaActualInd, vector: datosEmpresa })
         });
         const data = await res.json();
         if (data.status === "OK") {
