@@ -1,7 +1,7 @@
 // ============================================================================
-// FRONTEND JAVASCRIPT - FOLLOWAPP (v2.6.1)
+// FRONTEND JAVASCRIPT - FOLLOWAPP (v2.6.2)
 // ============================================================================
-const JS_VERSION = "2.6.1";
+const JS_VERSION = "2.6.2";
 const appFollowApp = 'https://script.google.com/macros/s/AKfycbxpiAuw_K8GgqkL7aNJyEO2feUfKT4ArMuARtHLwB_g4md18i1ucEwKt8g6khCKE2mRKw/exec';
 
 // Acciones API
@@ -681,8 +681,9 @@ function CerrarContactos() {
 }
 
 function VerContacto(indC) {
+    const empOrigenInd = (Number(indC) === -1 && empresaActualInd > 0) ? empresaActualInd : -1;
     document.getElementById("modalEmpresa").style.display = "none";
-    EditarContacto(indC);
+    EditarContacto(indC, empOrigenInd);
 }
 
 // ============================================================================
@@ -776,7 +777,7 @@ function EsEmpresa() {
     document.getElementById("c_empresa").disabled = chk;
 }
 
-function EditarContacto(ind) {
+function EditarContacto(ind, indEmpresaPreseleccionada = -1) {
     contactoActualInd = Number(ind);
     datoContactoEditandoInd = -1;
     CerrarPanel();
@@ -795,14 +796,14 @@ function EditarContacto(ind) {
         document.getElementById("c_apellido").value = (document.getElementById("filtroApellidoContacto")?.value || "").trim();
         document.getElementById("c_cargo").value = (document.getElementById("filtroCargoContacto")?.value || "").trim();
         document.getElementById("c_esEmpresa").checked = false;
-        document.getElementById("c_empresa").disabled = false;
-
-        // Si hay texto en el filtro de empresa, intentar preseleccionar la primera coincidencia
-        let empPreseleccionada = -1;
-        const fEmpTxt = normalizarClave(document.getElementById("filtroEmpresaContacto")?.value || "");
-        if (fEmpTxt) {
-            const empMatch = empresasGlobal.find(e => normalizarClave(getVal(e, ["nombre", "Nombre"])).includes(fEmpTxt));
-            if (empMatch) empPreseleccionada = Number(getVal(empMatch, ["ind", "Ind"], 0));
+        // Priorizar la empresa desde la que se creó el contacto; si no, intentar con el filtro de texto
+        let empPreseleccionada = Number(indEmpresaPreseleccionada) > 0 ? Number(indEmpresaPreseleccionada) : -1;
+        if (empPreseleccionada === -1) {
+            const fEmpTxt = normalizarClave(document.getElementById("filtroEmpresaContacto")?.value || "");
+            if (fEmpTxt) {
+                const empMatch = empresasGlobal.find(e => normalizarClave(getVal(e, ["nombre", "Nombre"])).includes(fEmpTxt));
+                if (empMatch) empPreseleccionada = Number(getVal(empMatch, ["ind", "Ind"], 0));
+            }
         }
         CargarSelectorEmpresas(empPreseleccionada);
     } else {
